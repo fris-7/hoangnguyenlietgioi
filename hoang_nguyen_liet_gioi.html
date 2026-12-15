@@ -1035,6 +1035,7 @@
           <button onclick="openModal('worldboss')" class="nav-item"><span>🐉 Boss Thế Giới</span><span id="nav-wb-badge" class="text-[11px] text-rose-400">🔒 Lv.32</span></button>
           <button onclick="openModal('tower')" class="nav-item"><span>🗼 Tháp Vết Nứt</span><span id="nav-tower-badge" class="text-[11px] text-amber-300">T.1</span></button>
           <button onclick="openModal('hero_gacha_v2')" class="nav-item"><span class="text-amber-300">🎴 Triệu Hồi Tướng</span><span class="text-[10px] font-mono text-amber-400">10</span></button>
+          <button onclick="openModal('skill_gacha')" class="nav-item"><span class="text-fuchsia-300">✨ Gacha Kỹ Năng</span><span class="text-[10px] font-mono text-fuchsia-400">16</span></button>
           <button onclick="openModal('hero_vault')" class="nav-item"><span class="text-cyan-300">🏛 Kho Tướng & Sao</span><span id="nav-vault-badge" class="text-[10px] font-mono text-cyan-400">★</span></button>
           <button onclick="openModal('hub')" class="nav-item"><span>📅 Hoạt Động & Thư</span><span class="text-[11px] text-emerald-300">NEW</span></button>
           <button onclick="openModal('bonds')" class="nav-item"><span class="text-pink-300">💕 Sổ Tay Quan Hệ</span><span class="text-[11px] font-mono text-pink-400">BUFF</span></button>
@@ -1066,6 +1067,7 @@
           <button onclick="openModal('worldboss')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-rose-300">🐉 World Boss</button>
           <button onclick="openModal('tower')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-amber-300">🗼 Tháp</button>
           <button onclick="openModal('hero_gacha_v2')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-amber-300">🎴 Tướng</button>
+          <button onclick="openModal('skill_gacha')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-fuchsia-300">✨ Kỹ Năng</button>
           <button onclick="openModal('hero_vault')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-cyan-300">🏛 Kho Tướng</button>
           <button onclick="openModal('hub')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-emerald-300">📅 Hoạt Động</button>
           <button onclick="openModal('lore')" class="btn-act px-2.5 py-1 rounded-lg shrink-0 text-purple-300">📖 Lore</button>
@@ -1108,12 +1110,8 @@
           </div>
           <!-- SÂN ĐẤU 2D PIXEL ART TRỰC TIẾP (NHÂN VẬT vs QUÁI VẬT · ĐỊA HÌNH 6 VÙNG · CHÉM & LAO TỚI) -->
           <div id="combat-pixel-stage" class="relative w-full flex-1 min-h-[240px] rounded-xl overflow-hidden border-2 border-amber-500/45 bg-[#0b0d14] shadow-2xl select-none">
-            <canvas id="combat-stage-canvas" width="384" height="144" class="w-full h-full block cursor-crosshair" style="image-rendering:pixelated;"></canvas>
+            <canvas id="combat-stage-canvas" width="384" height="144" class="w-full h-full block" style="image-rendering:pixelated;"></canvas>
             <div id="combat-skill-banner" class="hidden pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 px-4 py-1 rounded-lg bg-[#0d101b]/92 border-2 border-amber-400/90 shadow-[0_0_24px_rgba(251,191,36,0.65)] font-display font-extrabold text-sm sm:text-base tracking-wide text-amber-200 whitespace-nowrap"></div>
-            <div id="combat-target-prompt" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1 rounded-lg bg-[#0c111e]/95 border border-amber-400/80 shadow-xl text-xs font-mono text-amber-200">
-              <span id="combat-target-prompt-txt">🎯 Bấm trực tiếp vào nhân vật trên sân đấu để chọn mục tiêu</span>
-              <button onclick="TargetSelector.cancel()" class="px-2 py-0.5 rounded bg-rose-900/80 border border-rose-400/60 text-rose-100 hover:bg-rose-800 text-[11px] font-bold">Hủy [ESC]</button>
-            </div>
             <div id="combat-vs-banner" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-20">
               <div class="px-6 py-2 rounded-xl bg-black/82 border-2 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.85)] font-display font-extrabold text-2xl sm:text-3xl tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-amber-300 to-rose-400 banner-pop">⚔ VS ⚔</div>
             </div>
@@ -1159,9 +1157,9 @@
           <!-- Khi trong trận: Bộ 6 Chiêu Thức + Ngắm Bộ Phận + Sinh Tồn -->
           <div id="combat-actions" class="hidden flex flex-col gap-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#181624] border border-white/8 rounded-xl px-3 py-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-slate-400 font-medium">🎯 Mục tiêu:</span>
-                <div id="combat-target-btns" class="flex flex-wrap gap-1"></div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300 font-mono">
+                <span class="text-amber-300 font-bold">⚔ Đội hình 3×2:</span>
+                <span>Tự động đánh <strong class="text-emerald-300">Tiền → Trung → Hậu</strong> (cùng làn ưu tiên) · Chiêu đặc biệt tự khóa hàng sau / thấp máu</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <button id="btn-combat-minilog" onclick="toggleCombatMiniLog()" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/15 text-amber-200 hover:border-amber-400 text-[11px] font-medium">📜 Nhật Ký</button>
@@ -1533,14 +1531,26 @@ const MATERIALS = {
   rift_bait:    { id:'rift_bait',    name:'Mồi Ma Tinh',    cat:'Câu cá', val:42, wt:0.2, tier:3, baitBonus:0.55, biteSpeed:1.45 }
 };
 
-// ---------- 6. BỘ 6 KỸ NĂNG CƠ BẢN CHUẨN SP / TU (CHỈ ĐÚNG 6 SKILL CƠ BẢN) ----------
+// ---------- 6. BỘ 16 KỸ NĂNG MAIN (6 GỐC BẬC R + 10 MỚI R/S/SS/SSS/SSR · THANG 35–62 TU) ----------
 const MOVES_40 = [
-  { id:'m01', name:'Đánh thường',        group:'Cơ bản',     skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', sta:4,  h:1.00, tu:100, spGain:1, spCost:0, mult:1.00, type:'atk',  eff:'basic_strike',   desc:'100% Công (Vật lý) · +1 SP · 100 TU. Dao găm/Quyền sáo: -15 TU & gây Chảy máu.' },
-  { id:'m02', name:'Đòn mạnh',           group:'Cơ bản',     skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', sta:12, h:1.40, tu:140, spGain:0, spCost:1, mult:1.50, poise:25, type:'atk', eff:'heavy_strike', desc:'150% Công (Vật lý) · -1 SP · 140 TU. Đại kiếm/Rìu/Chùy: +18% Xuyên giáp.' },
-  { id:'m03', name:'Bắn thường',         group:'Cung',       skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'bow,crossbow', targetType:'enemy_single', sta:5,  h:1.15, tu:115, spGain:1, spCost:0, mult:1.20, isRanged:true, type:'atk', eff:'bow_shot', desc:'120% Công (Vật lý · Tầm xa) · +1 SP · 115 TU · Bắt buộc cầm Cung/Nỏ.' },
-  { id:'m04', name:'Bắn mạnh',           group:'Cung',       skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'bow,crossbow', targetType:'enemy_single', sta:14, h:1.75, tu:175, spGain:0, spCost:2, mult:1.70, isRanged:true, penAdd:0.15, type:'atk', eff:'bow_power', desc:'170% Công (Vật lý · Tầm xa · +15% Xuyên giáp) · -2 SP · 175 TU · Bắt buộc cầm Cung/Nỏ.' },
-  { id:'m05', name:'Quả cầu năng lượng', group:'Pháp thuật', skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', sta:10, h:1.50, tu:150, spGain:0, spCost:1, mult:1.50, isQi:true, type:'atk', eff:'energy_orb', desc:'150% Công (Phép) · -1 SP · 150 TU · Không cần Quyền trượng (Cầm Trượng: +25% ST).' },
-  { id:'m06', name:'Tạo khiên',          group:'Pháp thuật', skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'self',         sta:8,  h:1.35, tu:135, spGain:0, spCost:1, isQi:true, type:'self', eff:'self_shield_25', desc:'Tạo lá chắn CHỈ CHO BẢN THÂN = 25% Max HP (Cầm Trượng: 35%) · -1 SP · 135 TU.' }
+  // 6 Kỹ năng gốc (Bậc R — Mở sẵn)
+  { id:'m01', name:'Đánh Thường',         rarity:'R',   group:'Cơ bản',     skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', targetRule:'front_first',       sta:6,  h:0.35, tu:35, spGain:1, spCost:0, cd:0, mult:1.00, type:'atk',  eff:'basic_strike',   desc:'100% ATK Vật lý. Dao găm/Quyền sáo: -5 TU & 35% gây [Chảy Máu] 2 lượt.' },
+  { id:'m02', name:'Đòn Mạnh',            rarity:'R',   group:'Cơ bản',     skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', targetRule:'front_first',       sta:12, h:0.48, tu:48, spGain:0, spCost:1, cd:0, mult:1.45, poise:20, type:'atk', eff:'heavy_strike', desc:'145% ATK Vật lý (+20 Phá thế). Đại kiếm/Rìu/Chùy: +15% Xuyên giáp.' },
+  { id:'m03', name:'Bắn Thường',          rarity:'R',   group:'Cung',       skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'bow,crossbow', targetType:'enemy_single', targetRule:'front_first',       sta:6,  h:0.36, tu:36, spGain:1, spCost:0, cd:0, mult:1.10, isRanged:true, type:'atk', eff:'bow_shot', desc:'110% ATK Vật lý tầm xa đánh vào hàng gần nhất.' },
+  { id:'m04', name:'Bắn Mạnh',            rarity:'R',   group:'Cung',       skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'bow,crossbow', targetType:'enemy_single', targetRule:'back_first',        sta:14, h:0.54, tu:54, spGain:0, spCost:2, cd:0, mult:1.70, isRanged:true, penAdd:0.15, critAdd:10, type:'atk', eff:'bow_power', desc:'Bắn xuyên tuyến thẳng vào Hàng sau cùng: 170% ATK (+15% Xuyên giáp, +10% Chí mạng).' },
+  { id:'m05', name:'Quả Cầu Năng Lượng',  rarity:'R',   group:'Pháp thuật', skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', targetRule:'front_first',       sta:10, h:0.46, tu:46, spGain:0, spCost:1, cd:0, mult:1.40, isQi:true, type:'atk', eff:'energy_orb', desc:'140% ATK Phép. Cầm Pháp trượng: +20% sát thương.' },
+  { id:'m06', name:'Tạo Khiên',           rarity:'R',   group:'Pháp thuật', skillSource:'basic', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'self',         targetRule:'self',              sta:8,  h:0.42, tu:42, spGain:0, spCost:1, cd:0, isQi:true, type:'self', eff:'self_shield_25', desc:'Tạo Khiên = 25% Max HP cho bản thân (Cầm Trượng: 32%) trong 2 lượt.' },
+  // 10 Kỹ năng mới cho Main (Bậc R / S / SS / SSS / SSR — Mở qua Gacha Kỹ Năng)
+  { id:'m07', name:'Hô Hào Khích Lệ',     rarity:'R',   group:'Hỗ trợ',     skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'ally_all',     targetRule:'ally_all',          sta:10, h:0.40, tu:40, spGain:1, spCost:0, cd:0, type:'team', eff:'rally_cry',      desc:'Hồi 8% Max HP cho đồng minh thấp máu nhất & +12% ATK toàn đội (2 lượt).' },
+  { id:'m08', name:'Đâm Xuyên Giáp',      rarity:'S',   group:'Cơ bản',     skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'sword,dagger,spear,axe,mace,greatsword,fist', targetType:'enemy_single', targetRule:'front_first', sta:12, h:0.44, tu:44, spGain:0, spCost:1, cd:0, mult:1.40, penAdd:0.30, type:'atk', eff:'armor_pierce', desc:'140% ATK Vật lý, bỏ qua 30% Giáp & gắn [Sơ Hở] (+15% ST nhận, 2 lượt).' },
+  { id:'m09', name:'Mũi Tên Hàn Băng',    rarity:'S',   group:'Cung',       skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'bow,crossbow', targetType:'enemy_single', targetRule:'back_first',        sta:12, h:0.45, tu:45, spGain:0, spCost:1, cd:0, mult:1.35, isRanged:true, type:'atk', eff:'frost_arrow',    desc:'Bắn thẳng Hàng sau cùng: 135% ATK tầm xa, giảm 20% SPD (2 lượt) & đẩy +10 AV.' },
+  { id:'m10', name:'Lôi Cầu Phóng Điện',  rarity:'S',   group:'Pháp thuật', skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_row',    targetRule:'enemy_row',         sta:14, h:0.50, tu:50, spGain:0, spCost:2, cd:1, mult:1.15, isQi:true, type:'atk', eff:'thunder_row',   desc:'Đánh trúng cả 2 mục tiêu hàng gần nhất: 115% ATK Phép mỗi mục tiêu; 25% gây [Choáng] 1 lượt.' },
+  { id:'m11', name:'Thiết Bích Phản Chấn',rarity:'SS',  group:'Phòng ngự',  skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'self',         targetRule:'self',              sta:12, h:0.42, tu:42, spGain:0, spCost:1, cd:1, type:'self', eff:'iron_counter',   desc:'Tạo Khiên = 30% Max HP & [Phản Đòn] 2 lượt (giảm 25% ST nhận, phản 45% ATK khi bị đánh).' },
+  { id:'m12', name:'Huyết Ảnh Đoạt Mệnh', rarity:'SS',  group:'Sát thủ',    skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', targetRule:'lowest_hp',         sta:15, h:0.46, tu:46, spGain:0, spCost:2, cd:1, mult:1.80, leechRatio:0.25, type:'atk', eff:'blood_execute', desc:'Ám sát kẻ địch thấp % HP nhất toàn sân: 180% ATK Vật lý (+20% ST nếu <50% HP) & Hút máu 25%.' },
+  { id:'m13', name:'Bão Kiếm Hoang Nguyên',rarity:'SSS',group:'Cơ bản',     skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_all',    targetRule:'enemy_all',         sta:18, h:0.58, tu:58, spGain:0, spCost:2, cd:2, mult:1.30, aoeAll:true, type:'atk', eff:'blade_storm', desc:'AoE toàn địch: 130% ATK Vật lý, gắn 2 tầng [Chảy Máu] & -15% Giáp toàn địch (2 lượt).' },
+  { id:'m14', name:'Trọng Lực Hư Vô',     rarity:'SSS', group:'Pháp thuật', skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_all',    targetRule:'enemy_all',         sta:18, h:0.56, tu:56, spGain:0, spCost:2, cd:2, mult:1.25, isQi:true, aoeAll:true, type:'atk', eff:'void_gravity', desc:'AoE toàn địch: 125% ATK Phép, đẩy +12 AV toàn địch & gắn [Suy Yếu] (-20% ATK địch, 2 lượt).' },
+  { id:'m15', name:'Thiên Phạt Vết Nứt',  rarity:'SSR', group:'Tối thượng', skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'enemy_single', targetRule:'front_plus_splash', sta:22, h:0.62, tu:62, spGain:0, spCost:3, cd:3, mult:2.10, penAdd:0.35, hybridAtk:true, type:'atk', eff:'rift_smite', desc:'210% ATK (lấy cao hơn Vật lý/Phép, xuyên 35% giáp) lên mục tiêu hàng đầu + nổ lan 85% ATK Sát thương chuẩn toàn địch còn lại.' },
+  { id:'m16', name:'Thánh Vực Bất Diệt',  rarity:'SSR', group:'Hỗ trợ',     skillSource:'gacha', reqSkill:null, reqLv:1, reqWep:'any',          targetType:'ally_all',     targetRule:'ally_all',          sta:18, h:0.54, tu:54, spGain:0, spCost:2, cd:3, isQi:true, type:'team', eff:'immortal_domain', desc:'Xóa 2 Debuff, tạo Khiên = 28% Max HP toàn đội, hồi 18% Max HP & +15% SPD toàn đội (2 lượt).' }
 ];
 
 const BINDING_VOWS = [
@@ -1596,28 +1606,110 @@ const REGIONS = {
   }
 };
 
+// ---------- 7B. CẢI TỔ QUÁI VẬT DARK-FANTASY HOANG NGUYÊN (PHẦN 6) ----------
 const ENEMIES_DB = {
-  rat: { id:'rat', name:'Chuột Hầm Khổng Lồ', lv:2, hp:38, sta:35, spd:22, dmg:7, armor:{head:0,chest:1,arm_l:0,arm_r:0,leg_l:0,leg_r:0}, row:0, silver:[4,9], loot:['raw_meat'], type:'beast' },
-  wild_dog: { id:'wild_dog', name:'Chó Hoang Đói', lv:4, hp:52, sta:45, spd:25, dmg:10, armor:{head:1,chest:2,arm_l:1,arm_r:1,leg_l:1,leg_r:1}, row:0, silver:[6,14], loot:['raw_meat','wolf_pelt'], type:'beast' },
-  bandit_thug: { id:'bandit_thug', name:'Sơn Tặc Lẻ', lv:7, hp:78, sta:55, spd:20, dmg:14, armor:{head:2,chest:6,arm_l:2,arm_r:2,leg_l:2,leg_r:2}, row:0, silver:[16,32], loot:['iron','whetstone'], type:'bandit' },
-  grey_wolf: { id:'grey_wolf', name:'Sói Xám Đầu Đàn', lv:12, hp:105, sta:70, spd:29, dmg:18, armor:{head:3,chest:5,arm_l:2,arm_r:2,leg_l:2,leg_r:2}, row:0, silver:[18,35], loot:['wolf_pelt','raw_meat'], type:'beast' },
-  shadow_hawk: { id:'shadow_hawk', name:'Ưng Sương Mù', lv:14, hp:85, sta:65, spd:35, dmg:19, armor:{head:1,chest:3,arm_l:1,arm_r:1,leg_l:1,leg_r:1}, row:2, ranged:true, silver:[20,40], loot:['hawk_feather'], type:'beast' },
-  rogue_archer: { id:'rogue_archer', name:'Xạ Thủ Phản Đồ', lv:16, hp:110, sta:65, spd:26, dmg:23, armor:{head:4,chest:8,arm_l:3,arm_r:3,leg_l:3,leg_r:3}, row:2, ranged:true, silver:[30,55], loot:['ironwood','iron'], type:'bandit' },
-  stone_bear: { id:'stone_bear', name:'Gấu Đá Cổ', lv:20, hp:210, sta:90, spd:15, dmg:30, armor:{head:8,chest:14,arm_l:10,arm_r:10,leg_l:8,leg_r:8}, row:0, silver:[35,70], loot:['bear_hide','raw_meat'], type:'beast' },
-  swamp_lizard: { id:'swamp_lizard', name:'Thằn Lằn Độc Đầm', lv:23, hp:175, sta:80, spd:22, dmg:27, armor:{head:8,chest:14,arm_l:8,arm_r:8,leg_l:8,leg_r:8}, row:0, poison:true, silver:[40,75], loot:['lizard_scale','venom_fang'], type:'beast' },
-  venom_crawler: { id:'venom_crawler', name:'Nhện Sắt Đầm Lầy', lv:26, hp:165, sta:85, spd:28, dmg:29, armor:{head:6,chest:12,arm_l:6,arm_r:6,leg_l:6,leg_r:6}, row:1, poison:true, silver:[45,85], loot:['spider_silk','venom_fang'], type:'beast' },
-  bandit_captain: { id:'bandit_captain', name:'Thủ Lĩnh Sơn Tặc', lv:25, hp:230, sta:95, spd:24, dmg:34, armor:{head:10,chest:18,arm_l:12,arm_r:12,leg_l:10,leg_r:10}, row:0, silver:[80,150], loot:['steel','mana_core'], type:'bandit' },
-  bog_wraith: { id:'bog_wraith', name:'Oan Hồn Tro Tàn', lv:30, hp:210, sta:100, spd:30, dmg:36, armor:{head:12,chest:12,arm_l:12,arm_r:12,leg_l:12,leg_r:12}, row:1, undead:true, silver:[70,130], loot:['mana_core','soul_herb'], type:'monster' },
-  dock_cutthroat: { id:'dock_cutthroat', name:'Sát Thủ Bến Cảng', lv:18, hp:135, sta:80, spd:31, dmg:26, armor:{head:4,chest:10,arm_l:5,arm_r:5,leg_l:4,leg_r:4}, row:0, silver:[45,90], loot:['steel','venom_fang'], type:'bandit' },
-  corrupt_guard: { id:'corrupt_guard', name:'Vệ Binh Tham Nhũng', lv:22, hp:195, sta:85, spd:19, dmg:28, armor:{head:12,chest:20,arm_l:12,arm_r:12,leg_l:10,leg_r:10}, row:0, silver:[55,100], loot:['steel'], type:'guard' },
-  obsidian_golem: { id:'obsidian_golem', name:'Cự Tượng Hắc Diện', lv:36, hp:360, sta:120, spd:13, dmg:46, armor:{head:22,chest:30,arm_l:22,arm_r:22,leg_l:20,leg_r:20}, row:0, silver:[110,200], loot:['obsidian','black_iron','mana_core'], type:'monster' },
-  fire_drake: { id:'fire_drake', name:'Á Long Hỏa Sơn', lv:44, hp:420, sta:130, spd:26, dmg:52, armor:{head:18,chest:26,arm_l:16,arm_r:16,leg_l:16,leg_r:16}, row:1, silver:[150,280], loot:['fire_gem','beast_bone','rare_heart'], type:'monster' },
-  rogue_knight: { id:'rogue_knight', name:'Hắc Kỵ Sĩ Lưu Vong', lv:40, hp:340, sta:110, spd:23, dmg:48, armor:{head:20,chest:28,arm_l:20,arm_r:20,leg_l:18,leg_r:18}, row:0, silver:[140,240], loot:['black_iron','mithril'], type:'bandit' },
-  abyss_stalker: { id:'abyss_stalker', name:'Kẻ Rình Rập Hắc Ảnh', lv:52, hp:460, sta:140, spd:38, dmg:62, armor:{head:16,chest:24,arm_l:16,arm_r:16,leg_l:16,leg_r:16}, row:0, undead:true, silver:[220,380], loot:['frost_jade','mana_core'], type:'monster' },
-  bone_colossus: { id:'bone_colossus', name:'Cự Nhân Xương Cổ', lv:60, hp:650, sta:160, spd:16, dmg:75, armor:{head:26,chest:36,arm_l:26,arm_r:26,leg_l:24,leg_r:24}, row:0, undead:true, silver:[280,450], loot:['beast_bone','dragon_ore'], type:'monster' },
-  legacy_ghost: { id:'legacy_ghost', name:'[TINH ANH] Bóng Ma Di Sản', lv:58, hp:580, sta:180, spd:32, dmg:70, armor:{head:22,chest:30,arm_l:22,arm_r:22,leg_l:20,leg_r:20}, row:0, undead:true, silver:[240,420], loot:['soul_herb','mana_core','frost_jade'], type:'monster' },
-  rift_warden: { id:'rift_warden', name:'[BOSS] Kẻ Gác Vết Nứt', lv:72, hp:950, sta:220, spd:30, dmg:88, armor:{head:30,chest:42,arm_l:30,arm_r:30,leg_l:28,leg_r:28}, row:1, boss:true, silver:[600,1000], loot:['dragon_ore','rare_heart','mana_core'], type:'monster' }
+  rat:            { id:'rat',            name:'Thử Quái Đục Xương',     lv:2,  baseHp:42,  baseAtk:8,  basePdef:1,  baseMdef:1,  baseSpd:22, pen:0,  critRate:6,  critDmg:145, hp:42,  sta:35,  spd:22, dmg:8,  armor:{head:1,chest:1,arm_l:1,arm_r:1,leg_l:1,leg_r:1}, row:0, silver:[4,9],   loot:['raw_meat'], type:'beast',   spr:'rat' },
+  wild_dog:       { id:'wild_dog',       name:'Huyết Khuyển Đói Khát',  lv:4,  baseHp:56,  baseAtk:11, basePdef:2,  baseMdef:2,  baseSpd:25, pen:3,  critRate:8,  critDmg:150, hp:56,  sta:45,  spd:25, dmg:11, armor:{head:2,chest:2,arm_l:1,arm_r:1,leg_l:1,leg_r:1}, row:0, silver:[6,14],  loot:['raw_meat','wolf_pelt'], type:'beast', spr:'hound' },
+  bandit_thug:    { id:'bandit_thug',    name:'Đạo Tặc Hắc Phong',      lv:7,  baseHp:78,  baseAtk:14, basePdef:5,  baseMdef:3,  baseSpd:20, pen:4,  critRate:8,  critDmg:150, hp:78,  sta:55,  spd:20, dmg:14, armor:{head:3,chest:6,arm_l:3,arm_r:3,leg_l:3,leg_r:3}, row:0, silver:[16,32], loot:['iron','whetstone'], type:'bandit', spr:'bandit' },
+  grey_wolf:      { id:'grey_wolf',      name:'Sương Lang Thủ Lĩnh',    lv:12, baseHp:98,  baseAtk:17, basePdef:5,  baseMdef:4,  baseSpd:28, pen:6,  critRate:12, critDmg:155, hp:98,  sta:70,  spd:28, dmg:17, armor:{head:4,chest:5,arm_l:3,arm_r:3,leg_l:3,leg_r:3}, row:0, silver:[18,35], loot:['wolf_pelt','raw_meat'], type:'beast', spr:'wolf' },
+  shadow_hawk:    { id:'shadow_hawk',    name:'Hắc Ưng Sương Mù',       lv:14, baseHp:76,  baseAtk:18, basePdef:3,  baseMdef:5,  baseSpd:33, pen:8,  critRate:14, critDmg:160, hp:76,  sta:65,  spd:33, dmg:18, armor:{head:2,chest:3,arm_l:2,arm_r:2,leg_l:2,leg_r:2}, row:2, ranged:true, silver:[20,40], loot:['hawk_feather'], type:'beast', spr:'hawk' },
+  rogue_archer:   { id:'rogue_archer',   name:'Cung Thủ Phản Đồ',       lv:16, baseHp:88,  baseAtk:20, basePdef:4,  baseMdef:5,  baseSpd:26, pen:12, critRate:15, critDmg:165, hp:88,  sta:65,  spd:26, dmg:20, armor:{head:4,chest:6,arm_l:3,arm_r:3,leg_l:3,leg_r:3}, row:2, ranged:true, silver:[30,55], loot:['ironwood','iron'], type:'bandit', spr:'archer' },
+  stone_bear:     { id:'stone_bear',     name:'Cự Hùng Bàn Thạch',      lv:20, baseHp:165, baseAtk:23, basePdef:12, baseMdef:7,  baseSpd:15, pen:5,  critRate:6,  critDmg:150, hp:165, sta:90,  spd:15, dmg:23, armor:{head:10,chest:14,arm_l:10,arm_r:10,leg_l:9,leg_r:9}, row:0, silver:[35,70], loot:['bear_hide','raw_meat'], type:'beast', spr:'bear' },
+  swamp_lizard:   { id:'swamp_lizard',   name:'Độc Tích Đầm Tro',       lv:23, baseHp:135, baseAtk:21, basePdef:9,  baseMdef:8,  baseSpd:22, pen:6,  critRate:8,  critDmg:150, hp:135, sta:80,  spd:22, dmg:21, armor:{head:8,chest:11,arm_l:8,arm_r:8,leg_l:8,leg_r:8}, row:0, poison:true, silver:[40,75], loot:['lizard_scale','venom_fang'], type:'beast', spr:'lizard' },
+  venom_crawler:  { id:'venom_crawler',  name:'Thiết Nhện Chướng Khí',  lv:26, baseHp:120, baseAtk:22, basePdef:7,  baseMdef:9,  baseSpd:27, pen:8,  critRate:11, critDmg:155, hp:120, sta:85,  spd:27, dmg:22, armor:{head:6,chest:9,arm_l:6,arm_r:6,leg_l:6,leg_r:6}, row:1, poison:true, silver:[45,85], loot:['spider_silk','venom_fang'], type:'beast', spr:'spider' },
+  bandit_captain: { id:'bandit_captain', name:'Đầu Mục Hắc Phong',      lv:25, baseHp:175, baseAtk:26, basePdef:12, baseMdef:8,  baseSpd:24, pen:10, critRate:12, critDmg:160, hp:175, sta:95,  spd:24, dmg:26, armor:{head:10,chest:14,arm_l:10,arm_r:10,leg_l:9,leg_r:9}, row:0, silver:[80,150], loot:['steel','mana_core'], type:'bandit', spr:'captain' },
+  bog_wraith:     { id:'bog_wraith',     name:'Oan Hồn Tro Tàn',        lv:30, baseHp:135, baseAtk:27, basePdef:7,  baseMdef:14, baseSpd:29, pen:12, critRate:10, critDmg:155, hp:135, sta:100, spd:29, dmg:27, armor:{head:8,chest:9,arm_l:8,arm_r:8,leg_l:8,leg_r:8}, row:2, ranged:true, undead:true, silver:[70,130], loot:['mana_core','soul_herb'], type:'monster', spr:'wraith' },
+  dock_cutthroat: { id:'dock_cutthroat', name:'Thích Khách Bến Đen',    lv:18, baseHp:105, baseAtk:22, basePdef:6,  baseMdef:5,  baseSpd:30, pen:14, critRate:16, critDmg:165, hp:105, sta:80,  spd:30, dmg:22, armor:{head:5,chest:8,arm_l:5,arm_r:5,leg_l:5,leg_r:5}, row:1, silver:[45,90], loot:['steel','venom_fang'], type:'bandit', spr:'assassin' },
+  corrupt_guard:  { id:'corrupt_guard',  name:'Hắc Vệ Tham Tàn',        lv:22, baseHp:155, baseAtk:22, basePdef:13, baseMdef:8,  baseSpd:19, pen:6,  critRate:8,  critDmg:150, hp:155, sta:85,  spd:19, dmg:22, armor:{head:11,chest:15,arm_l:11,arm_r:11,leg_l:10,leg_r:10}, row:0, silver:[55,100], loot:['steel'], type:'guard', spr:'knight' },
+  obsidian_golem: { id:'obsidian_golem', name:'Cự Tượng Hắc Diện',      lv:36, baseHp:245, baseAtk:31, basePdef:20, baseMdef:14, baseSpd:13, pen:8,  critRate:6,  critDmg:150, hp:245, sta:120, spd:13, dmg:31, armor:{head:18,chest:24,arm_l:18,arm_r:18,leg_l:16,leg_r:16}, row:0, silver:[110,200], loot:['obsidian','black_iron','mana_core'], type:'monster', spr:'golem' },
+  fire_drake:     { id:'fire_drake',     name:'Hỏa Long Di Chướng',     lv:44, baseHp:260, baseAtk:35, basePdef:15, baseMdef:16, baseSpd:26, pen:14, critRate:14, critDmg:165, hp:260, sta:130, spd:26, dmg:35, armor:{head:15,chest:19,arm_l:14,arm_r:14,leg_l:14,leg_r:14}, row:1, silver:[150,280], loot:['fire_gem','beast_bone','rare_heart'], type:'monster', spr:'drake' },
+  rogue_knight:   { id:'rogue_knight',   name:'Hắc Kỵ Lưu Vong',        lv:40, baseHp:225, baseAtk:32, basePdef:17, baseMdef:12, baseSpd:23, pen:12, critRate:12, critDmg:160, hp:225, sta:110, spd:23, dmg:32, armor:{head:16,chest:20,arm_l:16,arm_r:16,leg_l:15,leg_r:15}, row:0, silver:[140,240], loot:['black_iron','mithril'], type:'bandit', spr:'knight' },
+  abyss_stalker:  { id:'abyss_stalker',  name:'U Ảnh Hắc Vực',          lv:52, baseHp:255, baseAtk:38, basePdef:13, baseMdef:16, baseSpd:35, pen:18, critRate:18, critDmg:170, hp:255, sta:140, spd:35, dmg:38, armor:{head:13,chest:17,arm_l:13,arm_r:13,leg_l:13,leg_r:13}, row:1, undead:true, silver:[220,380], loot:['frost_jade','mana_core'], type:'monster', spr:'stalker' },
+  bone_colossus:  { id:'bone_colossus',  name:'Cổ Cốt Cự Nhân',         lv:60, baseHp:350, baseAtk:42, basePdef:22, baseMdef:18, baseSpd:16, pen:14, critRate:10, critDmg:160, hp:350, sta:160, spd:16, dmg:42, armor:{head:20,chest:26,arm_l:20,arm_r:20,leg_l:18,leg_r:18}, row:0, undead:true, silver:[280,450], loot:['beast_bone','dragon_ore'], type:'monster', spr:'colossus' },
+  legacy_ghost:   { id:'legacy_ghost',   name:'[TINH ANH] Bóng Ma Di Sản', lv:58, baseHp:310, baseAtk:40, basePdef:18, baseMdef:18, baseSpd:30, pen:16, critRate:16, critDmg:165, hp:310, sta:180, spd:30, dmg:40, armor:{head:18,chest:22,arm_l:18,arm_r:18,leg_l:16,leg_r:16}, row:1, undead:true, silver:[240,420], loot:['soul_herb','mana_core','frost_jade'], type:'monster', spr:'wraith' },
+  rift_warden:    { id:'rift_warden',    name:'[BOSS] Kẻ Gác Vết Nứt',  lv:72, baseHp:520, baseAtk:50, basePdef:24, baseMdef:24, baseSpd:29, pen:20, critRate:16, critDmg:175, hp:520, sta:220, spd:29, dmg:50, armor:{head:24,chest:30,arm_l:24,arm_r:24,leg_l:22,leg_r:22}, row:1, boss:true, silver:[600,1000], loot:['dragon_ore','rare_heart','mana_core'], type:'monster', spr:'warden' }
 };
+
+// ==================== HỆ THỐNG CHỈ SỐ +1%/LV · TRẦN SAO · LV STAT MAIN & HẠT EXP (PHẦN 6 & 7) ====================
+function statScaleByLv(baseVal, lv) {
+  const l = Math.max(1, Math.floor(Number(lv || 1)));
+  return Math.round(Number(baseVal || 0) * Math.pow(1.01, l - 1));
+}
+
+function getHeroMaxLv(star) {
+  return 100 + Math.max(0, Math.floor(Number(star || 0))) * 100;
+}
+
+function getHeroExpCost(lv) {
+  const l = Math.max(1, Math.floor(Number(lv || 1)));
+  return Math.round(100 + 25 * (l - 1) + 12 * Math.pow(l - 1, 1.85));
+}
+
+// Quy tắc cân bằng farm: Thu Hạt EXP vẫn tăng theo Lv (l^1.38) nhưng CHẬM HƠN tốc độ tăng chi phí (l^1.85)
+// để làm chững tốc độ cày cấp tự nhiên theo thời gian!
+function getExpSeedGain(refLv, sourceMult = 1.0) {
+  const l = Math.max(1, Math.floor(Number(refLv || 1)));
+  const base = 38 + 14 * (l - 1) + 3.2 * Math.pow(l - 1, 1.38);
+  return Math.max(15, Math.round(base * Number(sourceMult || 1)));
+}
+
+function formatCompactNum(n) {
+  const v = Math.floor(Number(n || 0));
+  if (v >= 1e9) return (v / 1e9).toFixed(2).replace(/\.00$/, '') + 'B';
+  if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
+  if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+  return v.toLocaleString();
+}
+
+function addExpSeeds(amount, reason = '') {
+  if (!G || !G.player) return 0;
+  const add = Math.max(0, Math.round(Number(amount || 0)));
+  if (add <= 0) return 0;
+  G.player.expSeeds = Math.max(0, Math.floor(Number(G.player.expSeeds || 0)) + add);
+  return add;
+}
+
+function getMainStatLvInfo(state) {
+  const g = state || (typeof G !== 'undefined' ? G : null);
+  const box = (g && Array.isArray(g.heroBox)) ? g.heroBox : [];
+  const sorted = box.slice().sort((a, b) => Number(b.lv || 1) - Number(a.lv || 1));
+  const top6 = sorted.slice(0, 6);
+  const sumTop6 = top6.reduce((s, h) => s + Math.max(1, Math.floor(Number(h.lv || 1))), 0);
+  const lvStat = Math.max(1, Math.floor((sumTop6 / 6) * 1.1));
+  return { lvStat, sumTop6, top6 };
+}
+
+function getMainStatLv(state) {
+  return getMainStatLvInfo(state).lvStat;
+}
+
+function resolveEnemySpawnLv(enemyId, ctx = {}) {
+  const tpl = ENEMIES_DB[enemyId];
+  const regRanges = {
+    frontier: [1, 10],
+    mistwood: [10, 24],
+    portcity: [15, 32],
+    ashswamp: [24, 42],
+    volcano:  [38, 60],
+    abyss:    [55, 90]
+  };
+  const loc = ctx.loc || (typeof G !== 'undefined' ? G?.player?.loc : 'frontier') || 'frontier';
+  const [rMin, rMax] = regRanges[loc] || [1, 10];
+  let lv = tpl ? Number(tpl.lv || rMin) : rMin;
+  // Kẹp tương đối theo vùng đất nếu là quái hoang dã
+  if (!ctx.tower && !ctx.worldBoss) {
+    lv = Math.max(rMin, Math.min(rMax + 10, lv));
+  }
+  if (ctx.tower && Number(ctx.tower.floor) > 0) {
+    lv = Math.max(5, Math.round(8 + ctx.tower.floor * 3.5));
+  }
+  if (ctx.dungeonId) lv = Math.round(lv * 1.15);
+  const isNight = (typeof G !== 'undefined' && G?.world?.period === 2);
+  if (isNight && !ctx.tower) lv = Math.round(lv * 1.15); // Ban Đêm +15% Lv
+  const hasCrisis = (typeof G !== 'undefined' && G?.world?.crises && G.world.crises[loc]);
+  if (hasCrisis && !ctx.tower) lv = Math.round(lv * 1.18); // Khủng hoảng / Quái triều +18% Lv
+  return Math.max(1, lv);
+}
 
 // ---------- 8. CỐT TRUYỆN 10 CHƯƠNG ("BÓNG ĐÊM SAU VẾT NỨT") & 3 KẾT CỤC ----------
 const STORY_CHAPTERS = [
@@ -2538,6 +2630,79 @@ function spawnUltimateFullscreenVFX(heroName = 'Anh Hùng', raceName = 'Hoang Ng
 }
 
 // ==================== 2D PIXEL BATTLE STAGE (SÂN ĐẤU TRỰC QUAN 60FPS · 6 ĐỊA HÌNH · LAO TỚI CHÉM) ====================
+// ==================== SPRITE PIXEL ART 20×20 RIÊNG BIỆT CHO 20 LOÀI QUÁI HOANG NGUYÊN (PHẦN 6.1) ====================
+function drawBespokeEnemySprite(ctx, u, x, y, bob, isActive, isHitFlash, stage) {
+  const spr = u.spr || (ENEMIES_DB[u.eid]?.spr) || (u.boss ? 'warden' : u.undead ? 'wraith' : u.type === 'beast' ? 'wolf' : 'bandit');
+  const P = u.boss ? 3.4 : 2.6;
+  const W = Math.round(20 * P), H = Math.round(20 * P);
+  const sx = Math.round(x - W / 2), sy = Math.round(y - H + 6 + bob);
+
+  // Bóng đổ + vòng lượt
+  ctx.fillStyle = 'rgba(0,0,0,0.52)';
+  ctx.beginPath(); ctx.ellipse(x, y + 2, W * 0.40, 6, 0, 0, Math.PI * 2); ctx.fill();
+  if (isActive) {
+    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y + 2, W * 0.48, 8, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  const px = (gx, gy, gw, gh, col) => {
+    ctx.fillStyle = isHitFlash ? '#ffffff' : col;
+    ctx.fillRect(Math.round(sx + gx * P), Math.round(sy + gy * P), Math.ceil(gw * P), Math.ceil(gh * P));
+  };
+  // Bảng màu & dáng riêng từng loài (viền đen + chi tiết vũ khí/sừng/cánh/móng vuốt)
+  if (spr === 'rat') {
+    px(4,10,12,7,'#0f172a'); px(5,11,10,5,'#57534e'); px(6,10,8,4,'#78716c');
+    px(2,12,4,3,'#44403c'); px(3,12,1,1,'#ef4444'); px(15,11,4,2,'#a8a29e'); px(18,9,1,3,'#d6d3d1');
+    px(5,8,2,3,'#fca5a5'); px(9,8,2,3,'#fca5a5'); px(6,16,2,3,'#292524'); px(12,16,2,3,'#292524');
+  } else if (spr === 'hound' || spr === 'wolf') {
+    const c1 = spr === 'wolf' ? '#475569' : '#7f1d1d', c2 = spr === 'wolf' ? '#94a3b8' : '#b91c1c';
+    px(3,9,14,7,'#0f172a'); px(4,10,12,5,c1); px(5,9,8,4,c2);
+    px(1,8,5,4,c1); px(2,6,2,3,c2); px(4,6,2,3,c2); px(2,9,1,1,'#facc15');
+    px(15,8,3,3,c2); px(5,15,2,4,'#1e293b'); px(13,15,2,4,'#1e293b'); px(2,12,2,1,'#f8fafc');
+  } else if (spr === 'hawk') {
+    px(1,6,18,5,'#0f172a'); px(2,7,16,3,'#1e293b'); px(4,5,12,4,'#475569');
+    px(7,6,6,8,'#334155'); px(8,4,4,4,'#0f172a'); px(9,5,1,1,'#facc15'); px(6,6,2,2,'#fbbf24');
+    px(2,9,4,2,'#64748b'); px(14,9,4,2,'#64748b'); px(8,14,2,3,'#f59e0b'); px(11,14,2,3,'#f59e0b');
+  } else if (spr === 'bear') {
+    px(2,4,16,13,'#0f172a'); px(3,5,14,11,'#44403c'); px(4,6,12,9,'#57534e');
+    px(5,3,10,5,'#78716c'); px(4,2,3,3,'#57534e'); px(13,2,3,3,'#57534e');
+    px(7,5,2,1,'#ef4444'); px(11,5,2,1,'#ef4444'); px(6,8,8,2,'#a8a29e');
+    px(4,16,4,3,'#292524'); px(12,16,4,3,'#292524');
+  } else if (spr === 'lizard' || spr === 'spider') {
+    const c1 = spr === 'spider' ? '#1e293b' : '#14532d', c2 = spr === 'spider' ? '#4d7c0f' : '#22c55e';
+    px(3,9,14,7,'#0f172a'); px(4,10,12,5,c1); px(5,10,10,3,c2);
+    px(2,10,4,4,c1); px(3,11,1,1,'#fde047'); px(5,11,1,1,'#fde047');
+    px(1,14,3,4,'#0f172a'); px(6,15,2,4,'#0f172a'); px(11,15,2,4,'#0f172a'); px(16,14,3,4,'#0f172a');
+    px(7,8,6,2,'#a3e635');
+  } else if (spr === 'wraith' || spr === 'stalker') {
+    const c1 = spr === 'stalker' ? '#1e1b4b' : '#3b0764', c2 = spr === 'stalker' ? '#6366f1' : '#a855f7';
+    px(5,2,10,15,'#09090b'); px(6,3,8,13,c1); px(7,4,6,5,'#0f172a');
+    px(8,6,1,2,'#38bdf8'); px(11,6,1,2,'#38bdf8'); px(4,8,3,6,c2); px(13,8,3,6,c2);
+    px(6,16,2,3,c2); px(10,16,2,3,c2); px(13,15,2,3,c2);
+  } else if (spr === 'golem' || spr === 'colossus') {
+    const c1 = spr === 'colossus' ? '#cbd5e1' : '#1e293b', c2 = spr === 'colossus' ? '#94a3b8' : '#475569';
+    px(3,2,14,15,'#09090b'); px(4,3,12,13,c1); px(5,4,10,10,c2);
+    px(7,4,2,2,'#f97316'); px(11,4,2,2,'#f97316'); px(1,6,3,8,c1); px(16,6,3,8,c1);
+    px(5,16,4,3,'#0f172a'); px(11,16,4,3,'#0f172a'); px(8,9,4,3,'#ef4444');
+  } else if (spr === 'drake' || spr === 'warden') {
+    const c1 = spr === 'warden' ? '#4c0519' : '#7f1d1d', c2 = spr === 'warden' ? '#c026d3' : '#f97316';
+    px(1,4,18,7,'#09090b'); px(2,5,16,5,c1); px(5,2,10,15,'#09090b'); px(6,3,8,13,c1);
+    px(4,1,2,3,c2); px(14,1,2,3,c2); px(8,5,2,2,'#fde047'); px(11,5,2,2,'#fde047');
+    px(7,9,6,5,c2); px(6,16,3,3,'#1e1b4b'); px(11,16,3,3,'#1e1b4b');
+  } else {
+    // bandit, archer, captain, assassin, knight
+    const helm = spr === 'knight' ? '#475569' : spr === 'captain' ? '#991b1b' : spr === 'assassin' ? '#1e1b4b' : '#7f1d1d';
+    const body = spr === 'knight' ? '#334155' : spr === 'archer' ? '#14532d' : '#1e293b';
+    px(6,2,8,15,'#09090b'); px(7,3,6,5,helm); px(7,6,6,3,'#fde68a');
+    px(8,7,1,1,'#ef4444'); px(11,7,1,1,'#ef4444'); px(6,9,8,6,body);
+    px(7,15,2,4,'#0f172a'); px(11,15,2,4,'#0f172a');
+    if (spr === 'archer') { px(3,5,2,10,'#92400e'); px(2,8,3,1,'#f8fafc'); }
+    else { px(3,4,2,10,'#cbd5e1'); px(2,10,4,2,'#fbbf24'); }
+  }
+  stage.drawUnitOverlay(ctx, u, x, sy - 6, u.boss ? 62 : 48, true, isActive, false);
+  return true;
+}
+
 const CombatPixelStage = {
   rafId: null,
   tick: 0,
@@ -2552,34 +2717,6 @@ const CombatPixelStage = {
     this.anims = {};
     this.vfxList = [];
     this.floats = [];
-    const canvas = document.getElementById('combat-stage-canvas');
-    if (canvas && !this.boundClick) {
-      this.boundClick = true;
-      canvas.addEventListener('click', (ev) => {
-        if (!combatState) return;
-        if (typeof CombatAnimEngine !== 'undefined' && CombatAnimEngine.isAnimating) return;
-        const rect = canvas.getBoundingClientRect();
-        const cx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-        const cy = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
-        // Ưu tiên đơn vị gần điểm bấm nhất
-        let best = null, bestD = Infinity;
-        for (const hb of this.hitBoxes) {
-          const d = Math.hypot(cx - hb.x, cy - hb.y);
-          if (d <= hb.r && d < bestD) { best = hb; bestD = d; }
-        }
-        if (best) {
-          if (typeof TargetSelector !== 'undefined' && TargetSelector.pending) {
-            TargetSelector.onUnitClicked(best.uid);
-            return;
-          }
-          if (best.isEnemy) {
-            combatState.targetUid = best.uid;
-            renderCombatUI();
-            SFX.play('chip');
-          }
-        }
-      });
-    }
     if (showVs && !reducedFx) {
       const vs = document.getElementById('combat-vs-banner');
       if (vs) {
@@ -2609,18 +2746,14 @@ const CombatPixelStage = {
 
   getUnitPos(u, idxInSide, isEnemy) {
     const { W, H } = this.getStageSize();
-    // Đội hình lưới 2 cột × 3 hàng gọn gàng, khoảng cách rộng, TUYỆT ĐỐI không chồng lấn!
-    const sideList = combatState ? (isEnemy ? combatState.enemies : combatState.allies).filter(x => x.hp > 0) : [];
-    const total = Math.max(1, sideList.length);
-    const slot = idxInSide % 6;
-    const isBack = slot >= 3;
-    const laneIdx = slot % 3;
-    const countInCol = isBack ? Math.max(1, Math.min(3, total - 3)) : Math.min(3, total);
-    const ySlots = countInCol === 1 ? [0.72] : (countInCol === 2 ? [0.56, 0.86] : [0.48, 0.70, 0.92]);
-    const baseY = Math.round(H * (ySlots[laneIdx] ?? 0.70));
-    const baseX = isEnemy
-      ? Math.round(W * (isBack ? 0.84 : 0.66))
-      : Math.round(W * (isBack ? 0.16 : 0.34));
+    // Lưới chiến thuật 3 Hàng (Tiền=0, Trung=1, Hậu=2) × 2 Làn (Trên=0, Dưới=1) — tuyệt đối không chồng lấn!
+    const row = Math.max(0, Math.min(2, Number.isFinite(u.row) ? u.row : Math.floor((idxInSide || 0) / 2) % 3));
+    const lane = Math.max(0, Math.min(1, Number.isFinite(u.lane) ? u.lane : ((idxInSide || 0) % 2)));
+    const allyXs  = [0.38, 0.25, 0.12]; // row 0 Tiền → row 1 Trung → row 2 Hậu
+    const enemyXs = [0.62, 0.75, 0.88]; // row 0 Tiền → row 1 Trung → row 2 Hậu
+    const laneYs  = [0.55, 0.84];       // lane 0 Trên, lane 1 Dưới
+    const baseX = Math.round(W * (isEnemy ? enemyXs[row] : allyXs[row]));
+    const baseY = Math.round(H * laneYs[lane]);
     const st = this.anims[u.uid];
     let ox = 0, oy = 0;
     if (st) {
@@ -3223,6 +3356,11 @@ const CombatPixelStage = {
       }
     }
 
+    // Vẽ Sprite Pixel Art 20×20 riêng biệt cho từng loài quái Hoang Nguyên (PHẦN 6.1)
+    if (isEnemy && !u.isWorldBoss && typeof drawBespokeEnemySprite === 'function') {
+      if (drawBespokeEnemySprite(ctx, u, x, y, bob, isActive, isHitFlash, this)) return;
+    }
+
     const mat = this.SPRITE_MATRICES[matKey];
     const sw = mat[0].length * P;
     const sh = mat.length * P;
@@ -3296,37 +3434,10 @@ const CombatPixelStage = {
       ...aliveE.map((u, i) => ({ u, isEnemy: true,  pos: this.getUnitPos(u, i, true) }))
     ].sort((a, b) => a.pos.y - b.pos.y);
 
-    const pendingSel = (typeof TargetSelector !== 'undefined' && TargetSelector.pending) ? TargetSelector.pending : null;
-    const validTargetSet = pendingSel ? new Set(pendingSel.validUids) : null;
-
     drawList.forEach(({ u, isEnemy, pos }) => {
-      this.hitBoxes.push({ uid: u.uid, isEnemy, x: pos.x * dpr, y: (pos.y - 24) * dpr, r: 36 * dpr });
       // Slot Chỉ Huy 6v6: vẽ Pet đứng sát bên cạnh Main!
       if (!isEnemy && u.isPlayer && combatState.commanderPet && combatState.commanderPet.hp > 0) {
         this.drawPixelCharacter(ctx, combatState.commanderPet, pos.x - 34, pos.y + 8, false, false, false);
-      }
-      // Vòng tâm ngắm nhấp nháy trực tiếp khi đang chọn mục tiêu
-      if (validTargetSet && validTargetSet.has(u.uid)) {
-        const pulse = 0.65 + 0.35 * Math.sin(this.tick * 0.22);
-        const col = isEnemy ? `rgba(244,63,94,${pulse.toFixed(2)})` : `rgba(52,211,153,${pulse.toFixed(2)})`;
-        const col2 = isEnemy ? '#fde047' : '#a7f3d0';
-        ctx.save();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.ellipse(pos.x, pos.y + 2, 26 + pulse * 4, 10 + pulse * 2, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        // 4 góc khung ngắm pixel quanh nhân vật
-        const rx = pos.x - 24, ry = pos.y - 52, rw = 48, rh = 54, ck = 7;
-        ctx.strokeStyle = col2;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(rx, ry + ck); ctx.lineTo(rx, ry); ctx.lineTo(rx + ck, ry);
-        ctx.moveTo(rx + rw - ck, ry); ctx.lineTo(rx + rw, ry); ctx.lineTo(rx + rw, ry + ck);
-        ctx.moveTo(rx, ry + rh - ck); ctx.lineTo(rx, ry + rh); ctx.lineTo(rx + ck, ry + rh);
-        ctx.moveTo(rx + rw - ck, ry + rh); ctx.lineTo(rx + rw, ry + rh); ctx.lineTo(rx + rw, ry + rh - ck);
-        ctx.stroke();
-        ctx.restore();
       }
       // Vòng tụ lực Wind-up / Buff Circle từ CombatAnimEngine
       const windup = (typeof CombatAnimEngine !== 'undefined' && CombatAnimEngine.windupUid === u.uid);
@@ -3340,7 +3451,7 @@ const CombatPixelStage = {
         ctx.stroke();
         ctx.restore();
       }
-      this.drawPixelCharacter(ctx, u, pos.x, pos.y, isEnemy, combatState.activeUid === u.uid, isEnemy && combatState.targetUid === u.uid);
+      this.drawPixelCharacter(ctx, u, pos.x, pos.y, isEnemy, combatState.activeUid === u.uid, false);
       // Hit-flash trắng/đỏ rõ ràng khi trúng đòn
       const st = this.anims[u.uid];
       if (st && st.hit > 0.55) {
@@ -3374,113 +3485,156 @@ const CombatPixelStage = {
   }
 };
 
-// ==================== CHỌN MỤC TIÊU TRỰC TIẾP TRÊN SÂN ĐẤU (TARGET SELECTOR) ====================
-const TargetSelector = {
-  pending: null, // { mode:'player'|'ally', slotIdx, allyUid, act, targetType, skillName, validUids:[] }
-  boundEsc: false,
+// ==================== ĐỘI HÌNH 3 HÀNG × 2 LÀN & TỰ ĐỘNG NHẮM MỤC TIÊU (PHẦN 1) ====================
+// Quy ước 6 ô: 0:(Hàng 1 Trên), 1:(Hàng 1 Dưới), 2:(Hàng 2 Trên), 3:(Hàng 2 Dưới), 4:(Hàng 3 Trên), 5:(Hàng 3 Dưới)
+const FORMATION_SLOT_META = [
+  { idx: 0, row: 0, lane: 0, rowName: 'Hàng 1 · Tiền Tuyến', laneName: 'Trên', short: 'Tiền·Trên' },
+  { idx: 1, row: 0, lane: 1, rowName: 'Hàng 1 · Tiền Tuyến', laneName: 'Dưới', short: 'Tiền·Dưới' },
+  { idx: 2, row: 1, lane: 0, rowName: 'Hàng 2 · Trung Tuyến', laneName: 'Trên', short: 'Trung·Trên' },
+  { idx: 3, row: 1, lane: 1, rowName: 'Hàng 2 · Trung Tuyến', laneName: 'Dưới', short: 'Trung·Dưới' },
+  { idx: 4, row: 2, lane: 0, rowName: 'Hàng 3 · Hậu Tuyến', laneName: 'Trên', short: 'Hậu·Trên' },
+  { idx: 5, row: 2, lane: 1, rowName: 'Hàng 3 · Hậu Tuyến', laneName: 'Dưới', short: 'Hậu·Dưới' }
+];
 
-  ensureEsc() {
-    if (this.boundEsc || typeof window === 'undefined') return;
-    this.boundEsc = true;
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.pending) {
-        this.cancel();
-      }
-    });
-  },
-
-  getValidUids(targetType, actorUid) {
-    if (!combatState) return [];
-    const aliveA = combatState.allies.filter(u => u.hp > 0);
-    const aliveE = combatState.enemies.filter(u => u.hp > 0);
-    if (targetType === 'enemy_single' || targetType === 'enemy_row' || targetType === 'enemy_all') {
-      return aliveE.map(u => u.uid);
-    }
-    if (targetType === 'ally_single' || targetType === 'ally_all') {
-      return aliveA.map(u => u.uid);
-    }
-    if (targetType === 'self') {
-      return [actorUid || 'player'];
-    }
-    return aliveE.map(u => u.uid);
-  },
-
-  selectPlayerSkill(slotIdx) {
-    if (!combatState || !combatState.waitingInput) return;
-    if (typeof CombatAnimEngine !== 'undefined' && CombatAnimEngine.isAnimating) return;
-    this.ensureEsc();
-    const m = MOVES_40.find(x => x.id === G.player.loadout[slotIdx]) || MOVES_40[0];
-    const vow = G.player.vows[slotIdx] || 'none';
-    const check = checkMoveUsable(m, vow);
-    if (!check.ok) { toast(check.reason || 'Không thể dùng chiêu này!', 'red'); return; }
-    const tType = m.targetType || (m.type === 'atk' || m.type === 'debuff' ? 'enemy_single' : (m.type === 'team' ? 'ally_all' : 'self'));
-    if (tType === 'self' || tType === 'ally_all' || tType === 'enemy_all' || tType === 'enemy_row') {
-      this.cancel();
-      executePlayerMove(slotIdx, null);
-      return;
-    }
-    const validUids = this.getValidUids(tType, 'player');
-    if (validUids.length <= 1) {
-      this.cancel();
-      executePlayerMove(slotIdx, validUids[0] || null);
-      return;
-    }
-    this.pending = { mode: 'player', slotIdx, targetType: tType, skillName: m.name, validUids };
-    this.showPrompt(`🎯 [${m.name}] — Bấm trực tiếp vào ${tType.startsWith('ally') ? 'Bản thân / Đồng đội' : 'Kẻ địch'} trên sân đấu!`);
-    SFX.play('chip');
-  },
-
-  selectAllySkill(allyUid, act, targetType, skillName) {
-    if (!combatState || !combatState.waitingInput) return;
-    if (typeof CombatAnimEngine !== 'undefined' && CombatAnimEngine.isAnimating) return;
-    this.ensureEsc();
-    const tType = targetType || 'enemy_single';
-    if (tType === 'self' || tType === 'ally_all' || tType === 'enemy_all') {
-      this.cancel();
-      executeAllyManual(allyUid, act, true, null);
-      return;
-    }
-    const validUids = this.getValidUids(tType, allyUid);
-    if (validUids.length <= 1) {
-      this.cancel();
-      executeAllyManual(allyUid, act, true, validUids[0] || null);
-      return;
-    }
-    this.pending = { mode: 'ally', allyUid, act, targetType: tType, skillName: skillName || 'Kỹ năng', validUids };
-    this.showPrompt(`🎯 [${skillName || 'Kỹ năng'}] — Bấm trực tiếp vào ${tType.startsWith('ally') ? 'Đồng đội' : 'Kẻ địch'} trên sân đấu!`);
-    SFX.play('chip');
-  },
-
-  onUnitClicked(uid) {
-    if (!this.pending) return;
-    if (!this.pending.validUids.includes(uid)) {
-      toast('Mục tiêu không hợp lệ cho chiêu này!', 'amber');
-      return;
-    }
-    const p = this.pending;
-    this.cancel();
-    if (p.mode === 'player') {
-      if (p.targetType.startsWith('enemy')) combatState.targetUid = uid;
-      executePlayerMove(p.slotIdx, uid);
-    } else if (p.mode === 'ally') {
-      if (p.targetType.startsWith('enemy')) combatState.targetUid = uid;
-      executeAllyManual(p.allyUid, p.act, true, uid);
-    }
-  },
-
-  showPrompt(msg) {
-    const el = document.getElementById('combat-target-prompt');
-    const txt = document.getElementById('combat-target-prompt-txt');
-    if (txt) txt.textContent = msg;
-    if (el) el.classList.remove('hidden');
-  },
-
-  cancel() {
-    this.pending = null;
-    const el = document.getElementById('combat-target-prompt');
-    if (el) el.classList.add('hidden');
+function ensureFormation6(state) {
+  const g = state || (typeof G !== 'undefined' ? G : null);
+  if (!g) return ['player', null, null, null, null, null];
+  if (!Array.isArray(g.formation6) || g.formation6.length !== 6) {
+    const f = [null, null, null, null, null, null];
+    f[0] = 'player';
+    const sq = Array.isArray(g.battleSquad) ? g.battleSquad.filter(Boolean) : [];
+    const prefSlots = [1, 2, 3, 4, 5];
+    sq.slice(0, 5).forEach((sv, i) => { f[prefSlots[i]] = sv; });
+    g.formation6 = f;
   }
-};
+  // Đảm bảo 'player' luôn nằm ở đúng 1 ô duy nhất
+  let playerCount = 0;
+  for (let i = 0; i < 6; i++) {
+    if (g.formation6[i] === 'player') {
+      playerCount++;
+      if (playerCount > 1) g.formation6[i] = null;
+    }
+  }
+  if (playerCount === 0) {
+    const emptyIdx = g.formation6.findIndex(x => !x);
+    g.formation6[emptyIdx >= 0 ? emptyIdx : 0] = 'player';
+  }
+  // Đồng bộ ngược lại G.battleSquad (tối đa 5 đồng minh không gồm Main)
+  const others = g.formation6.filter(x => x && x !== 'player').slice(0, 5);
+  while (others.length < 5) others.push(null);
+  g.battleSquad = others;
+  return g.formation6;
+}
+
+function assignFormationSlots(units) {
+  // Gán (row: 0..2, lane: 0..1) không trùng cho danh sách tối đa 6 đơn vị (ưu tiên đúng row mong muốn)
+  const occ = new Set();
+  units.forEach((u, idx) => {
+    const prefRow = Math.max(0, Math.min(2, Number.isFinite(u.row) ? u.row : Math.floor(idx / 2) % 3));
+    const prefLane = Number.isFinite(u.lane) ? (u.lane ? 1 : 0) : (idx % 2);
+    const tryOrder = [
+      [prefRow, prefLane],
+      [prefRow, 1 - prefLane],
+      [0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]
+    ];
+    for (const [r, l] of tryOrder) {
+      const k = `${r}_${l}`;
+      if (!occ.has(k)) {
+        occ.add(k);
+        u.row = r;
+        u.lane = l;
+        return;
+      }
+    }
+    u.row = Math.floor(idx / 2) % 3;
+    u.lane = idx % 2;
+  });
+  return units;
+}
+
+function getTargetRuleLabel(rule) {
+  const map = {
+    front_first: 'Hàng gần nhất',
+    enemy_row: 'Cả hàng gần nhất',
+    enemy_all: 'Toàn địch',
+    back_first: 'Xuyên hàng sau',
+    lowest_hp: 'Thấp %HP nhất',
+    front_plus_splash: 'Hàng đầu + Lan',
+    ally_all: 'Toàn đội',
+    ally_single: 'Đồng minh thấp máu',
+    self: 'Bản thân'
+  };
+  return map[rule] || 'Hàng gần nhất';
+}
+
+function resolveAutoTargets(actor, targetRule, isEnemyActor = false, stateOverride = null) {
+  const cs = stateOverride || (typeof combatState !== 'undefined' ? combatState : null);
+  if (!cs || !actor) return [];
+  const rule = targetRule || 'front_first';
+  const allies = (isEnemyActor ? cs.enemies : cs.allies).filter(u => u && u.hp > 0);
+  const foes = (isEnemyActor ? cs.allies : cs.enemies).filter(u => u && u.hp > 0);
+  const actorLane = Number.isFinite(actor.lane) ? actor.lane : 0;
+
+  if (rule === 'self') return [actor];
+  if (rule === 'ally_all') return allies.slice();
+  if (rule === 'ally_single' || rule === 'ally_lowest') {
+    if (!allies.length) return [actor];
+    const lowest = allies.slice().sort((a, b) => (a.hp / Math.max(1, a.maxHp)) - (b.hp / Math.max(1, b.maxHp)))[0];
+    return [lowest];
+  }
+  if (!foes.length) return [];
+
+  const pickInRow = (rowIdx) => {
+    const inRow = foes.filter(u => (u.row ?? 0) === rowIdx);
+    if (!inRow.length) return null;
+    if (inRow.length === 1) return inRow[0];
+    return inRow.find(u => (u.lane ?? 0) === actorLane) || inRow[0];
+  };
+
+  if (rule === 'enemy_all') return foes.slice();
+
+  if (rule === 'lowest_hp') {
+    const lowest = foes.slice().sort((a, b) => {
+      const pa = a.hp / Math.max(1, a.maxHp);
+      const pb = b.hp / Math.max(1, b.maxHp);
+      return pa !== pb ? pa - pb : (a.hp - b.hp);
+    })[0];
+    return lowest ? [lowest] : [];
+  }
+
+  if (rule === 'back_first') {
+    for (const r of [2, 1, 0]) {
+      const t = pickInRow(r);
+      if (t) return [t];
+    }
+    return [foes[0]];
+  }
+
+  if (rule === 'enemy_row') {
+    for (const r of [0, 1, 2]) {
+      const inRow = foes.filter(u => (u.row ?? 0) === r);
+      if (inRow.length > 0) return inRow;
+    }
+    return [foes[0]];
+  }
+
+  if (rule === 'front_plus_splash') {
+    let primary = null;
+    for (const r of [0, 1, 2]) {
+      const t = pickInRow(r);
+      if (t) { primary = t; break; }
+    }
+    if (!primary) primary = foes[0];
+    return [primary, ...foes.filter(u => u.uid !== primary.uid)];
+  }
+
+  // Mặc định: front_first (Bắt buộc Hàng 1 → Hàng 2 → Hàng 3, ưu tiên cùng làn)
+  for (const r of [0, 1, 2]) {
+    const t = pickInRow(r);
+    if (t) return [t];
+  }
+  return [foes[0]];
+}
 
 // ==================== SKILL VFX ENGINE 60FPS · 4 PHA · 1.2s–2.6s CHO 16 CHIÊU ====================
 const SkillVFXEngine = {
@@ -3490,13 +3644,23 @@ const SkillVFXEngine = {
   shakeY: 0,
   shakeT: 0,
   SCRIPTS: {
-    // 6 SKILL CƠ BẢN
+    // 6 SKILL CƠ BẢN + 10 SKILL MỚI CHO MAIN (m01–m16)
     m01:    { style:'slash',      dur:1250, col1:'#f8fafc', col2:'#93c5fd', col3:'#fbbf24', hitStop:0,  shake:4,  sparks:22 },
     m02:    { style:'heavy',      dur:2050, col1:'#fef08a', col2:'#f97316', col3:'#ef4444', hitStop:90, shake:12, sparks:44 },
     m03:    { style:'arrow',      dur:1350, col1:'#ecfdf5', col2:'#34d399', col3:'#10b981', hitStop:0,  shake:4,  sparks:24 },
     m04:    { style:'powerArrow', dur:2350, col1:'#fef9c3', col2:'#4ade80', col3:'#facc15', hitStop:85, shake:11, sparks:48 },
     m05:    { style:'energyOrb',  dur:2150, col1:'#ffffff', col2:'#38bdf8', col3:'#a855f7', hitStop:70, shake:10, sparks:50 },
     m06:    { style:'hexShield',  dur:1750, col1:'#e0f2fe', col2:'#38bdf8', col3:'#fbbf24', hitStop:0,  shake:0,  sparks:30, isBuff:true },
+    m07:    { style:'healBreeze', dur:1700, col1:'#fef9c3', col2:'#34d399', col3:'#fbbf24', hitStop:0,  shake:0,  sparks:34, isBuff:true },
+    m08:    { style:'heavy',      dur:1750, col1:'#f8fafc', col2:'#fb923c', col3:'#ef4444', hitStop:65, shake:8,  sparks:34 },
+    m09:    { style:'powerArrow', dur:1900, col1:'#f0f9ff', col2:'#38bdf8', col3:'#60a5fa', hitStop:60, shake:7,  sparks:38 },
+    m10:    { style:'sparkBolt',  dur:2050, col1:'#fef08a', col2:'#38bdf8', col3:'#818cf8', hitStop:70, shake:10, sparks:44 },
+    m11:    { style:'hexShield',  dur:1850, col1:'#f8fafc', col2:'#94a3b8', col3:'#f97316', hitStop:0,  shake:4,  sparks:34, isBuff:true },
+    m12:    { style:'crimsonCut', dur:2200, col1:'#ffe4e6', col2:'#f43f5e', col3:'#881337', hitStop:85, shake:11, sparks:48 },
+    m13:    { style:'canopyRain', dur:2500, col1:'#fef08a', col2:'#f97316', col3:'#dc2626', hitStop:90, shake:13, sparks:56 },
+    m14:    { style:'frostPulse', dur:2450, col1:'#f5d0fe', col2:'#a855f7', col3:'#312e81', hitStop:85, shake:12, sparks:54 },
+    m15:    { style:'canopyRain', dur:2800, col1:'#ffffff', col2:'#facc15', col3:'#c026d3', hitStop:110,shake:15, sparks:68 },
+    m16:    { style:'healBreeze', dur:2350, col1:'#ffffff', col2:'#fde047', col3:'#38bdf8', hitStop:0,  shake:0,  sparks:52, isBuff:true },
     // 10 SKILL RIÊNG CỦA 5 TƯỚNG R GỐC
     bran_1: { style:'shieldSlam', dur:1650, col1:'#fef3c7', col2:'#38bdf8', col3:'#f59e0b', hitStop:60, shake:9,  sparks:34 },
     bran_2: { style:'hexShield',  dur:1600, col1:'#e0f2fe', col2:'#60a5fa', col3:'#fbbf24', hitStop:0,  shake:0,  sparks:26, isBuff:true },
@@ -5674,29 +5838,32 @@ function getCharacterStats(entity) {
     return { base, computed: { ...base } };
   }
 
-  // 2. Nhân vật chính & Đồng hành theo bảng RACES chuẩn
+  // 2. Nhân vật chính & Đồng hành theo bảng RACES chuẩn (Main tách bạch Lv Stat = Top6/6×1.1 vs Lv Thăng Tiến)
   const r = RACES[entity.race] || RACES.human;
   const gMod = r[entity.gender] || r.male || {};
+  const isPlayer = (typeof G !== 'undefined' && G && entity === G.player);
+  const lvStat = isPlayer ? getMainStatLv(G) : 1;
+  const raceBaseHp = r.hp + (gMod.hp || 0);
+  const raceBaseAtk = Number(r.atk || 14);
+  const raceBasePdef = Number(r.pdef ?? 4) + Number(r.natArmor || 0) + Number(gMod.natArmor || 0);
+  const raceBaseMdef = Number(r.mdef ?? 6);
   const base = {
-    maxHp: Math.round(entity.maxHp || (r.hp + (gMod.hp || 0))),
+    lvStat,
+    maxHp: isPlayer ? statScaleByLv(raceBaseHp, lvStat) : Math.round(entity.maxHp || raceBaseHp),
     maxSta: Math.round(entity.maxSta || (r.sta + (gMod.sta || 0))),
-    atk: Number(r.atk || 14),
-    pdef: Number(r.pdef ?? 4) + Number(r.natArmor || 0) + Number(gMod.natArmor || 0),
-    mdef: Number(r.mdef ?? 6),
+    atk: isPlayer ? statScaleByLv(raceBaseAtk, lvStat) : raceBaseAtk,
+    pdef: isPlayer ? statScaleByLv(raceBasePdef, lvStat) : raceBasePdef,
+    mdef: isPlayer ? statScaleByLv(raceBaseMdef, lvStat) : raceBaseMdef,
     spd: Number(r.spd || 20) + Number(gMod.spd || 0),
     pen: Number(r.pen || 0),
     critRate: Number(r.critRate || 0.08),
     critDmg: Number(r.critDmg || 1.50)
   };
 
-  // Cộng chỉ số TĨNH từ Trang bị (không trừ độ bền ngoài combat), Kỹ năng, Thiên phú & Gia Viên
-  const isPlayer = (typeof G !== 'undefined' && G && entity === G.player);
+  // Cộng chỉ số TĨNH từ Trang bị, Ngọc khảm, Set đồ & Thiên phú (Lv Thăng Tiến KHÔNG cộng chỉ số chiến đấu)
   const cb = getCombatBonuses(entity);
   const eq = entity.equip || {};
   const wep = eq.main_hand;
-  const spdLv = (entity.skills?.speed && typeof entity.skills.speed === 'object') ? (Number(entity.skills.speed.lv) || 1) : (Number(entity.skills?.speed) || 1);
-  const meleeLv = (entity.skills?.melee && typeof entity.skills.melee === 'object') ? (Number(entity.skills.melee.lv) || 1) : (Number(entity.skills?.melee) || 1);
-  const toughLv = (entity.skills?.toughness && typeof entity.skills.toughness === 'object') ? (Number(entity.skills.toughness.lv) || 1) : (Number(entity.skills?.toughness) || 1);
 
   let gearArmorTotal = 0;
   Object.values(eq).forEach(it => {
@@ -5707,17 +5874,18 @@ function getCharacterStats(entity) {
   const wepPen = wep ? Number(wep.pen || 0) : 0;
 
   const computed = {
+    lvStat,
     maxHp: Math.round(base.maxHp + (cb.maxHpAdd || 0)),
     maxSta: Math.round(base.maxSta + (cb.maxStaAdd || 0)),
-    atk: Math.round((base.atk + wepDmg + meleeLv * 0.6) * (1 + (cb.atkMult || 0))),
-    pdef: Math.round((base.pdef + avgGearPdef + toughLv * 0.35) * (1 + (cb.armorMult || 0)) * 10) / 10,
-    mdef: Math.round((base.mdef + toughLv * 0.25) * 10) / 10,
-    spd: Math.max(5, Math.round(base.spd + spdLv * 0.65 + (cb.spdAdd || 0))),
+    atk: Math.round((base.atk + wepDmg) * (1 + (cb.atkMult || 0))),
+    pdef: Math.round((base.pdef + avgGearPdef) * (1 + (cb.armorMult || 0)) * 10) / 10,
+    mdef: Math.round(base.mdef * 10) / 10,
+    spd: Math.max(5, Math.round(base.spd + (cb.spdAdd || 0))),
     pen: Math.round((base.pen + wepPen + (cb.penAdd || 0)) * 1000) / 1000,
     critRate: Math.round((base.critRate + ((cb.critAdd || 0) / 100)) * 1000) / 1000,
     critDmg: Math.round((base.critDmg + (cb.critDmgAdd || 0)) * 100) / 100
   };
-  return { base, computed, isPlayer };
+  return { base, computed, isPlayer, lvStat };
 }
 
 // Snapshot stat khi bước vào combatState (đính kèm baseStats & staticStats vào đơn vị chiến đấu)
@@ -7558,21 +7726,27 @@ function startCombat(enemyIds, extraOpts = {}) {
   const petHpBonus = commanderPet ? Math.round(effMaxHp * 0.10) : 0;
   const mainMaxHp = Math.round((effMaxHp + petHpBonus) * synMult);
   const initFury = (extraOpts.tower && (G.tower?.blessings || []).includes('tb_fury')) ? 100 : 0;
+  const f6 = ensureFormation6(G);
+  const pSlotIdx = Math.max(0, f6.indexOf('player'));
+  const pRow = Math.floor(pSlotIdx / 2);
+  const pLane = pSlotIdx % 2;
   const playerUnit = {
-    uid:'player', isPlayer:true, name:p.name, row:0,
+    uid:'player', isPlayer:true, name:p.name, row: pRow, lane: pLane,
     hp:Math.max(1, Math.min(mainMaxHp, p.hp + petHpBonus)), maxHp:mainMaxHp, sta:Math.min(effMaxSta, p.sta), maxSta:effMaxSta,
     av: Math.round(1000 / Math.max(5, getCharacterStats(p).computed.spd)),
-    fury: initFury, stance:null, buffs:{}, justDodged:false, mechUsed:0,
+    fury: initFury, stance:null, buffs:{}, skillCd:{}, justDodged:false, mechUsed:0,
     synMult
   };
   snapshotCombatUnitStats(playerUnit, p, synMult);
   allies.push(playerUnit);
 
-  // 5 Ô Xuất Trận: Tướng & Mỹ Nhân trong G.battleSquad (mỗi Tướng / Mỹ Nhân chỉ ở tối đa 1 ô)
-  const squadEntries = Array.isArray(G.battleSquad) ? G.battleSquad.filter(Boolean).slice(0, 5) : [];
+  // 5 Ô Xuất Trận theo lưới 3×2 từ G.formation6 (mỗi ô gắn đúng row 0..2 & lane 0..1)
   const usedWaifuIds = new Set();
-  squadEntries.forEach((slotVal, idx) => {
-    if (allies.length >= 6) return;
+  f6.forEach((slotVal, fIdx) => {
+    if (!slotVal || slotVal === 'player' || allies.length >= 6) return;
+    const sRow = Math.floor(fIdx / 2);
+    const sLane = fIdx % 2;
+    const idx = fIdx;
     if (typeof slotVal === 'string' && slotVal.startsWith('comp:')) {
       const cUid = slotVal.slice(5);
       const cIdx = (G.companions || []).findIndex(c => c && (c.uid === cUid || c.id === cUid || c.name === cUid));
@@ -7586,12 +7760,12 @@ function startCombat(enemyIds, extraOpts = {}) {
       allies.push({
         uid: 'comp_' + (cObj.uid || cIdx), isSlave: true, compIdx: cIdx,
         name: `[ĐH] ${cObj.name}`, role: cObj.isMage ? 'mage' : 'fighter',
-        row: cObj.isMage ? 1 : 0,
+        row: sRow, lane: sLane,
         hp: Math.min(cMaxHp, Math.max(1, Math.round((cObj.hp || cMaxHp) * synMult))), maxHp: cMaxHp,
         sta: Math.min(cMaxSta, cObj.sta ?? cMaxSta), maxSta: cMaxSta,
         dmg: cAtk, spd: cSpd,
         av: Math.round(1000 / cSpd) + idx * 3,
-        stance: null, buffs: {}, synMult
+        stance: null, buffs: {}, skillCd: {}, synMult
       });
       return;
     }
@@ -7609,33 +7783,32 @@ function startCombat(enemyIds, extraOpts = {}) {
       const wHeal = Math.round((18 + (wDef.buff.hp || 10)) * rarScale * intScale);
       allies.push({
         uid: 'waifu_sp_' + idx, isSlave: true, isWaifuSupport: true, waifuDef: wDef, waifuEntry: wEntry,
-        name: `[SP] ${wDef.name}`, role: 'support', row: 2,
+        name: `[SP] ${wDef.name}`, role: 'support', row: sRow, lane: sLane,
         hp: wMaxHp, maxHp: wMaxHp, sta: 90, maxSta: 90,
         dmg: Math.round(16 * rarScale * intScale * synMult), healPower: wHeal,
         spd: 24 + (wDef.rarity === 'UR' ? 6 : wDef.rarity === 'SSR' ? 4 : 2),
         av: Math.round(1000 / 26) + idx * 2,
-        stance: null, buffs: {}, synMult
+        stance: null, buffs: {}, skillCd: {}, synMult
       });
       return;
     }
     const inst = (G.heroBox || []).find(x => x.uid === slotVal);
     const def = inst && typeof V2_HERO_DB !== 'undefined' ? V2_HERO_DB.find(d => d.id === inst.heroId) : null;
     if (!inst || !def) return;
-    const stCalc = (typeof getHeroComputedStats === 'function') ? getHeroComputedStats(inst, def) : { hp: def.baseHp, sta: def.sta || 62, atk: def.baseAtk, pdef: def.pdef ?? 3, mdef: def.mdef ?? 5, star: Number(inst.star || 0) };
+    const stCalc = (typeof getHeroComputedStats === 'function') ? getHeroComputedStats(inst, def) : { hp: def.baseHp, sta: def.sta || 62, atk: def.baseAtk, pdef: def.pdef ?? 3, mdef: def.mdef ?? 5, star: Number(inst.star || 0), lv: Number(inst.lv || 1) };
     const hMaxHp = Math.round(stCalc.hp * synMult);
     const hMaxSta = stCalc.sta;
     const hAtk = Math.round(stCalc.atk * synMult);
     const hSpd = def.spd || 20;
-    const roleRow = (def.role === 'tank' || def.role === 'fighter') ? 0 : (def.role === 'support' ? 2 : 1);
     const starTag = stCalc.star > 0 ? ` ★${stCalc.star}` : '';
     allies.push({
       uid: 'v2hero_' + idx, isSlave: true, isV2Hero: true, heroInst: inst, heroDef: def,
-      name: `[${def.rarity}] ${def.name}${starTag}`, role: def.role, row: roleRow,
+      name: `[${def.rarity}] ${def.name}${starTag}`, role: def.role, row: sRow, lane: sLane,
       hp: hMaxHp, maxHp: hMaxHp, sta: hMaxSta, maxSta: hMaxSta, dmg: hAtk,
       pdef: stCalc.pdef, mdef: stCalc.mdef, spd: hSpd,
       pen: def.pen ?? 0, critRate: def.critRate ?? 6, critDmg: def.critDmg ?? 150,
       av: Math.round(1000 / Math.max(8, hSpd)) + idx * 3,
-      stance: null, buffs: {}, synMult
+      stance: null, buffs: {}, skillCd: {}, synMult
     });
   });
 
@@ -7690,18 +7863,32 @@ function startCombat(enemyIds, extraOpts = {}) {
     if (cappedIds.length === 0) return;
     enemies = cappedIds.map((eid, idx) => {
       const e = ENEMIES_DB[eid];
+      const spawnLv = resolveEnemySpawnLv(eid, extraOpts);
+      const sHp = statScaleByLv(e.baseHp || e.hp || 50, spawnLv);
+      const sAtk = statScaleByLv(e.baseAtk || e.dmg || 10, spawnLv);
+      const sPdef = statScaleByLv(e.basePdef ?? (e.armor?.chest || 2), spawnLv);
+      const sMdef = statScaleByLv(e.baseMdef ?? 2, spawnLv);
+      const scaledArmor = {};
+      Object.keys(e.armor || { head:2, chest:3, arm_l:2, arm_r:2, leg_l:2, leg_r:2 }).forEach(k => {
+        scaledArmor[k] = statScaleByLv(e.armor[k] || 1, spawnLv);
+      });
       return {
         uid: 'e_' + idx, eid, name: e.name + (cappedIds.length > 1 ? ` #${idx+1}` : ''),
-        lv: e.lv, hp: e.hp, maxHp: e.hp, sta: e.sta, maxSta: e.sta,
-        spd: e.spd, dmg: e.dmg, armor: {...e.armor}, row: e.row || 0,
+        lv: spawnLv, hp: sHp, maxHp: sHp, sta: e.sta || 60, maxSta: e.sta || 60,
+        spd: e.baseSpd || e.spd || 20, dmg: sAtk, pdef: sPdef, mdef: sMdef,
+        pen: e.pen || 0, critRate: e.critRate || 8, critDmg: e.critDmg || 150,
+        armor: scaledArmor, row: e.row ?? 0, spr: e.spr || 'bandit',
         ranged: !!e.ranged, poison: !!e.poison, undead: !!e.undead, boss: !!e.boss,
         type: e.type, silver: e.silver, loot: e.loot,
-        av: Math.round(1000 / Math.max(5, e.spd)) + idx * 2,
+        av: Math.round(1000 / Math.max(5, e.baseSpd || e.spd || 20)) + idx * 2,
         intent: null, buffs:{}
       };
     });
   }
 
+  // Dàn đội hình 3×2 chuẩn xác không trùng ô cho cả Phe Ta & Phe Địch
+  assignFormationSlots(allies);
+  assignFormationSlots(enemies);
   // Snapshot Base Stats & Static Stats cho toàn bộ Đồng minh, Pet & Kẻ địch khi bước vào combatState
   allies.forEach(u => { if (!u.staticStats) snapshotCombatUnitStats(u, u.isPlayer ? p : u, synMult); });
   if (commanderPet && !commanderPet.staticStats) snapshotCombatUnitStats(commanderPet, commanderPet, synMult);
@@ -7786,7 +7973,6 @@ function startCombat(enemyIds, extraOpts = {}) {
   saveToStorage(); // Chống save-scumming
   if (typeof CombatStatsTracker !== 'undefined') CombatStatsTracker.init(combatState);
   if (typeof CombatLiveDmgBar !== 'undefined') CombatLiveDmgBar.reset();
-  if (typeof TargetSelector !== 'undefined') TargetSelector.cancel();
   renderAll();
   if (typeof CombatPixelStage !== 'undefined') CombatPixelStage.start(true);
   advanceCombatQueue();
@@ -7804,15 +7990,7 @@ function advanceCombatQueue() {
   if (aliveEnemies.length === 0) { finishCombat(true); return; }
   if (combatState.allies[0].hp <= 0) { finishCombat(false); return; }
 
-  // Tự dồn hàng (Auto-Collapse): nếu Hàng 0 của một phe trống, đẩy toàn bộ đơn vị sống phe đó tiến lên 1 hàng
-  [combatState.allies, combatState.enemies].forEach(side => {
-    const alive = side.filter(u => u.hp > 0);
-    if (alive.length > 0 && !alive.some(u => u.row === 0)) {
-      alive.forEach(u => { u.row = Math.max(0, (u.row || 0) - 1); });
-    }
-  });
-
-  // Đảm bảo target còn sống
+  // Đảm bảo target mặc định vẫn là đơn vị hàng gần nhất còn sống
   if (!aliveEnemies.some(e => e.uid === combatState.targetUid)) {
     combatState.targetUid = aliveEnemies[0].uid;
   }
@@ -8013,13 +8191,7 @@ function renderCombatUI() {
     }</div>`;
   }).join('');
 
-  // Target buttons (đã bỏ Ngắm bộ phận & Tự Đánh AI)
-  const tgtBox = document.getElementById('combat-target-btns');
-  if (tgtBox) {
-    tgtBox.innerHTML = combatState.enemies.filter(e=>e.hp>0).map(e => `
-      <button onclick="combatState.targetUid='${e.uid}';renderCombatUI()" class="px-2 py-0.5 rounded border ${combatState.targetUid===e.uid?'bg-rose-900/60 border-amber-400 text-amber-200':'bg-slate-900 border-slate-700 text-slate-300'}">${e.name}</button>
-    `).join('');
-  }
+  // Đã bỏ thanh nút chọn mục tiêu thủ công — mọi chiêu tự động nhắm theo targetRule & lưới 3×2
   const miniLog = document.getElementById('combat-mini-log');
   if (miniLog && !miniLog.classList.contains('hidden')) {
     const src = document.getElementById('log-container');
@@ -8052,17 +8224,21 @@ function renderCombatUI() {
       const m = MOVES_40.find(x => x.id === mid) || MOVES_40[0];
       const vow = G.player.vows[idx] || 'none';
       const spInf = getMoveSpInfo(m);
-      const can = checkMoveUsable(m, vow);
+      const cdLeft = Number(pu?.skillCd?.[m.id] || 0);
+      const can = cdLeft > 0 ? { ok: false, reason: `Hồi chiêu còn ${cdLeft} lượt` } : checkMoveUsable(m, vow);
       const spBadge = spInf.cost > 0 ? `<span class="text-indigo-300">-${spInf.cost}SP</span>` : spInf.gain > 0 ? `<span class="text-emerald-300">+${spInf.gain}SP</span>` : '';
+      const tuVal = m.tu || Math.round((m.h || 0.45) * 100);
+      const ruleTag = getTargetRuleLabel(m.targetRule || 'front_first');
+      const rarBadge = m.rarity && m.rarity !== 'R' ? `<span class="px-1 rounded text-[9px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-200">${m.rarity}</span>` : '';
       return `
-        <button onclick="TargetSelector.selectPlayerSkill(${idx})" class="btn-move rounded p-2 text-left flex items-center gap-2" ${can.ok?'':'disabled'}>
+        <button onclick="executePlayerMove(${idx})" class="btn-move rounded p-2 text-left flex items-center gap-2" ${can.ok?'':'disabled'}>
           ${renderSkillPixelIcon(m, 32)}
           <div class="min-w-0 flex-1 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-1">
-              <span class="font-bold text-xs text-amber-200 truncate">${idx+1}. ${m.name}</span>
-              <span class="font-mono text-[10px] text-sky-300 shrink-0">${m.sta} STA ${spBadge} · TU${Math.round(m.h*100)}</span>
+              <span class="font-bold text-xs text-amber-200 truncate">${idx+1}. ${m.name} ${rarBadge}</span>
+              <span class="font-mono text-[10px] text-sky-300 shrink-0">${m.sta} STA ${spBadge} · ${tuVal}TU</span>
             </div>
-            <div class="text-[10px] text-slate-400 truncate mt-0.5">${can.ok ? m.desc : '✖ ' + can.reason}</div>
+            <div class="text-[10px] text-slate-400 truncate mt-0.5">${can.ok ? `[${ruleTag}] ${m.desc}` : '✖ ' + can.reason}</div>
             ${vow!=='none' ? `<div class="text-[9px] text-purple-300 font-mono mt-0.5">★ ${BINDING_VOWS.find(v=>v.id===vow).name}</div>`:''}
           </div>
         </button>
@@ -8084,21 +8260,21 @@ function renderCombatUI() {
       const kit = getWaifuSupportKit(active);
       document.getElementById('combat-turn-hint').textContent = `🌸 Hỗ Trợ [${kit.rarity} ★${kit.stars}] (Phím 1-6): ${active.name}`;
       moveBox.innerHTML = `
-        <button onclick="TargetSelector.selectAllySkill('${active.uid}','sp_heal','ally_single','Trị Liệu Dịu Dàng')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-emerald-500/35">
+        <button onclick="executeAllyManual('${active.uid}','sp_heal')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-emerald-500/35">
           <div class="flex justify-between gap-1"><span class="font-bold text-xs text-emerald-200">1. Trị Liệu Dịu Dàng</span><span class="font-mono text-[10px] text-emerald-300">+1 SP</span></div>
-          <div class="text-[10px] text-slate-300">Hồi <strong class="text-emerald-300">+${kit.healSingle} HP</strong> cho đồng đội được chọn & nạp +1 SP.</div>
+          <div class="text-[10px] text-slate-300">Tự động hồi <strong class="text-emerald-300">+${kit.healSingle} HP</strong> cho đồng đội thấp máu nhất & nạp +1 SP.</div>
         </button>
         <button onclick="executeAllyManual('${active.uid}','sp_aoe_heal')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-pink-500/35" ${(active.sta < 14 || curSp < 1)?'disabled':''}>
           <div class="flex justify-between gap-1"><span class="font-bold text-xs text-pink-200">2. Mưa Hoa Chữa Lành</span><span class="font-mono text-[10px] text-indigo-300">14 STA · -1 SP</span></div>
           <div class="text-[10px] text-slate-300">Hồi <strong class="text-pink-300">+${kit.healAoe} HP</strong> cho TOÀN ĐỘI & giải Độc/Chảy máu!</div>
         </button>
-        <button onclick="TargetSelector.selectAllySkill('${active.uid}','sp_shield','ally_single','Kết Giới Bảo Hộ')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-sky-500/35" ${(active.sta < 12 || curSp < 1)?'disabled':''}>
+        <button onclick="executeAllyManual('${active.uid}','sp_shield')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-sky-500/35" ${(active.sta < 12 || curSp < 1)?'disabled':''}>
           <div class="flex justify-between gap-1"><span class="font-bold text-xs text-sky-200">3. Kết Giới Bảo Hộ</span><span class="font-mono text-[10px] text-indigo-300">12 STA · -1 SP</span></div>
-          <div class="text-[10px] text-slate-300">Tạo <strong class="text-sky-300">Khiên +${kit.shieldVal}</strong> cho đồng đội được chọn & Chủ Nhân!</div>
+          <div class="text-[10px] text-slate-300">Tạo <strong class="text-sky-300">Khiên +${kit.shieldVal}</strong> cho đồng đội thấp máu nhất & Chủ Nhân!</div>
         </button>
-        <button onclick="TargetSelector.selectAllySkill('${active.uid}','sp_fury','ally_single','Cổ Vũ Tiếp Nộ')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-amber-500/35">
+        <button onclick="executeAllyManual('${active.uid}','sp_fury')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-amber-500/35">
           <div class="flex justify-between gap-1"><span class="font-bold text-xs text-amber-200">4. Cổ Vũ Tiếp Nộ</span><span class="font-mono text-[10px] text-emerald-300">+1 SP</span></div>
-          <div class="text-[10px] text-slate-300">Tăng <strong class="text-amber-300">+${kit.furyVal} Nộ</strong> & <strong class="text-sky-300">+${kit.staVal} STA</strong> cho đồng đội chọn + nạp +1 SP.</div>
+          <div class="text-[10px] text-slate-300">Tăng <strong class="text-amber-300">+${kit.furyVal} Nộ</strong> & <strong class="text-sky-300">+${kit.staVal} STA</strong> cho Chủ Nhân + nạp +1 SP.</div>
         </button>
         <button onclick="executeAllyManual('${active.uid}','sp_bless')" class="btn-move rounded p-2 text-left flex flex-col justify-between border-purple-500/35" ${(active.sta < 12 || curSp < 1)?'disabled':''}>
           <div class="flex justify-between gap-1"><span class="font-bold text-xs text-purple-200">5. Chúc Phúc Chiến Ý</span><span class="font-mono text-[10px] text-indigo-300">12 STA · -1 SP</span></div>
@@ -8114,21 +8290,22 @@ function renderCombatUI() {
       const spdVal = Math.max(8, active.spd || active.heroDef.spd || 20);
       document.getElementById('combat-turn-hint').textContent = `🎮 Đang điều khiển (Phím 1-${sks.length}): ${active.name} (SPD ${spdVal})`;
       moveBox.innerHTML = sks.map((sk, si) => {
-        const estTu = Math.max(10, Math.round((1000 / spdVal) * (sk.h || 1)));
+        const estTu = sk.tu || Math.max(10, Math.round((1000 / spdVal) * (sk.h || 1)));
         const needSp = sk.spCost || 0;
         const gainSp = sk.spGain || 0;
-        const disabled = needSp > 0 && curSp < needSp;
+        const cdLeft = Number(active.skillCd?.[sk.id] || 0);
+        const disabled = (needSp > 0 && curSp < needSp) || cdLeft > 0;
         const spBadge = needSp > 0 ? `-${needSp} SP` : (gainSp > 0 ? `+${gainSp} SP` : '0 SP');
         const spColor = needSp > 0 ? 'text-indigo-300' : 'text-emerald-300';
         const titleColor = si === 0 ? 'text-amber-200' : (sk.type === 'heal' ? 'text-pink-200' : sk.type === 'buff' ? 'text-sky-200' : 'text-rose-200');
-        const tType = sk.targetType || (sk.type === 'heal' ? 'ally_single' : (sk.type === 'buff' ? 'self' : 'enemy_single'));
+        const ruleLbl = getTargetRuleLabel(sk.targetRule || (sk.targetType === 'enemy_all' ? 'enemy_all' : sk.type === 'heal' ? 'ally_single' : sk.type === 'buff' ? 'self' : 'front_first'));
         return `
-          <button onclick="TargetSelector.selectAllySkill('${active.uid}','v2sk_${si}','${tType}','${esc(sk.vnName || sk.name)}')" class="btn-move rounded p-2.5 text-left flex flex-col justify-between gap-1" ${disabled ? 'disabled' : ''}>
+          <button onclick="executeAllyManual('${active.uid}','v2sk_${si}')" class="btn-move rounded p-2.5 text-left flex flex-col justify-between gap-1" ${disabled ? 'disabled' : ''}>
             <div class="flex items-center justify-between gap-1">
               <span class="font-bold text-xs ${titleColor}">${si + 1}. ${esc(sk.name)} <span class="text-[10px] text-slate-400 font-normal">(${esc(sk.vnName || '')})</span></span>
-              <span class="font-mono text-[10px] ${spColor} shrink-0">${estTu} TU · ${spBadge}</span>
+              <span class="font-mono text-[10px] ${spColor} shrink-0">${cdLeft > 0 ? `CD ${cdLeft}T` : `${estTu} TU · ${spBadge}`}</span>
             </div>
-            <div class="text-[10px] text-slate-300 leading-snug">${esc(sk.desc)}</div>
+            <div class="text-[10px] text-slate-300 leading-snug">[${ruleLbl}] ${esc(sk.desc)}</div>
           </button>`;
       }).join('');
     } else {
@@ -8211,21 +8388,19 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
   const pu = combatState.allies[0];
   const m = MOVES_40.find(x => x.id === p.loadout[slotIdx]) || MOVES_40[0];
   const vow = p.vows[slotIdx] || 'none';
+  const cdLeft = Number(pu.skillCd?.[m.id] || 0);
+  if (cdLeft > 0) { toast(`Chiêu [${m.name}] còn hồi chiêu ${cdLeft} lượt!`, 'amber'); return; }
   if (!checkMoveUsable(m, vow).ok) return;
 
-  if (typeof TargetSelector !== 'undefined') TargetSelector.cancel();
   combatState.waitingInput = false;
 
-  const isAllyTargetSkill = (m.targetType === 'ally_single' || m.targetType === 'ally_all');
-  const chosenAlly = (isAllyTargetSkill && chosenTargetUid)
-    ? (combatState.allies.find(a => a.uid === chosenTargetUid && a.hp > 0) || pu)
-    : pu;
-  if (!isAllyTargetSkill && chosenTargetUid && combatState.enemies.some(e => e.uid === chosenTargetUid && e.hp > 0)) {
-    combatState.targetUid = chosenTargetUid;
+  const autoRule = m.targetRule || (m.targetType === 'ally_all' ? 'ally_all' : m.targetType === 'self' ? 'self' : 'front_first');
+  const autoTargets = resolveAutoTargets(pu, autoRule, false);
+  const primaryAutoTarget = autoTargets[0] || null;
+  if (primaryAutoTarget && !['self', 'ally_all', 'ally_single'].includes(autoRule)) {
+    combatState.targetUid = primaryAutoTarget.uid;
   }
-  const stageTargetUid = isAllyTargetSkill
-    ? chosenAlly.uid
-    : ((combatState.enemies.find(e => e.uid === combatState.targetUid && e.hp > 0) || combatState.enemies.find(e => e.hp > 0))?.uid || null);
+  const stageTargetUid = primaryAutoTarget ? primaryAutoTarget.uid : pu.uid;
 
   const runImpact = () => {
   if (!combatState) return;
@@ -8255,17 +8430,23 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
   }
 
   let hMult = m.h;
-  let dmgBonus = 1.0, penBonus = m.penAdd || 0;
-  // Cộng hưởng Biến Thể Theo Vũ Khí cho đúng 6 Skill cơ bản
+  let tuBase = m.tu || Math.round((m.h || 0.45) * 100);
+  // Giảm CD các kỹ năng khác mỗi lượt Main hành động, rồi đặt CD cho kỹ năng vừa dùng
+  if (!pu.skillCd) pu.skillCd = {};
+  Object.keys(pu.skillCd).forEach(k => { if (pu.skillCd[k] > 0) pu.skillCd[k]--; });
+  if ((m.cd || 0) > 0) pu.skillCd[m.id] = m.cd;
+  const refineMult = (typeof getSkillRefineMult === 'function') ? getSkillRefineMult(m.id) : 1.0;
+  let dmgBonus = refineMult, penBonus = m.penAdd || 0;
+  // Cộng hưởng Biến Thể Theo Vũ Khí (PHẦN 2)
   const curWepType = p.equip?.main_hand?.wepType || '';
-  if (m.id === 'm01' && (curWepType === 'dagger' || curWepType === 'fist')) hMult = Math.max(0.65, hMult - 0.15);
-  if (m.id === 'm02' && ['greatsword','axe','mace'].includes(curWepType)) penBonus += 0.18;
+  if (m.id === 'm01' && (curWepType === 'dagger' || curWepType === 'fist')) tuBase = Math.max(25, tuBase - 5);
+  if (m.id === 'm02' && ['greatsword','axe','mace'].includes(curWepType)) penBonus += 0.15;
   if ((m.id === 'm03' || m.id === 'm04') && curWepType === 'crossbow') penBonus += 0.15;
-  if (m.id === 'm05' && curWepType === 'staff') dmgBonus += 0.25;
+  if (m.id === 'm05' && curWepType === 'staff') dmgBonus *= 1.20;
   if (vow === 'counter_vow') { dmgBonus += 1.2; penBonus += 0.3; }
-  if (vow === 'blood_vow') { dmgBonus += 1.5; hMult *= 0.5; }
+  if (vow === 'blood_vow') { dmgBonus += 1.5; tuBase = Math.round(tuBase * 0.5); }
   if (vow === 'solo_vow') { dmgBonus += 0.9; }
-  // Buff Lấy Đà từ Chuyển Vị Chiến Thuật (m05): +15% ST & +15% Xuyên giáp cho đòn đánh kế tiếp!
+  // Buff Lấy Đà từ Chuyển Vị Chiến Thuật: +15% ST & +15% Xuyên giáp cho đòn đánh kế tiếp!
   let usedMomentum = false;
   if (m.type === 'atk' && pu.buffs.momentum > 0) {
     usedMomentum = true;
@@ -8274,7 +8455,7 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
     penBonus += 0.15;
   }
 
-  const target = combatState.enemies.find(e => e.uid === combatState.targetUid && e.hp > 0) || combatState.enemies.find(e => e.hp > 0);
+  const target = primaryAutoTarget || combatState.enemies.find(e => e.hp > 0);
   let liveSummary = { actorName: pu.name, skillName: m.name, totalDmg: 0, dmgType: m.isQi ? 'Phép' : 'Vật lý', hitsLanded: 0, hitCount: 0, crits: 0, healAmt: 0, shieldAmt: 0, isEnemy: false, note: '' };
 
   if (m.type === 'move') {
@@ -8370,10 +8551,21 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
     } else {
       pu.stance = m.eff;
       if (m.eff === 'self_shield_25') {
-        const shAmt = Math.max(10, Math.round(pu.maxHp * 0.25));
+        const shPct = curWepType === 'staff' ? 0.32 : 0.25;
+        const shAmt = Math.max(10, Math.round(pu.maxHp * shPct * refineMult));
         pu.buffs.qi_shield = (pu.buffs.qi_shield || 0) + shAmt;
-        addLog(`🛡 [${m.name}] Tạo lá chắn bản thân hấp thụ +${shAmt} sát thương (25% Max HP)!`, 'heal');
+        liveSummary.shieldAmt = shAmt;
+        liveSummary.note = `Khiên +${shAmt} (2 lượt)`;
+        addLog(`🛡 [${m.name}] Tạo lá chắn bản thân hấp thụ +${shAmt} sát thương (${Math.round(shPct*100)}% Max HP · 2 lượt)!`, 'heal');
         gainSkillExp('qi', 12, 1.0);
+      } else if (m.eff === 'iron_counter') {
+        const shAmt = Math.max(12, Math.round(pu.maxHp * 0.30 * refineMult));
+        pu.buffs.qi_shield = (pu.buffs.qi_shield || 0) + shAmt;
+        pu.buffs.ironCounter = 2;
+        liveSummary.shieldAmt = shAmt;
+        liveSummary.note = `Khiên +${shAmt} · Phản Đòn 2L (-25% ST, phản 45% ATK)`;
+        addLog(`🛡 [${m.name}] Tạo Khiên +${shAmt} & bật [Thiết Bích Phản Chấn] 2 lượt (-25% ST nhận, phản 45% ATK khi bị đánh)!`, 'heal');
+        gainSkillExp('defense', 14, 1.1);
       } else if (m.eff === 'haste') { pu.buffs.haste = 2; pu.row = 0; }
       if (m.eff === 'qi_blade') pu.buffs.qi_blade = 3;
       if (m.eff === 'qi_shield') pu.buffs.qi_shield = 30 + 2 * p.skills.qi.lv;
@@ -8400,7 +8592,38 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
       }
     }
   } else if (m.type === 'team') {
-    if (m.eff === 'war_song') {
+    if (m.eff === 'rally_cry') {
+      const aliveAllies = combatState.allies.filter(a => a.hp > 0);
+      const lowest = aliveAllies.slice().sort((a, b) => (a.hp / Math.max(1, a.maxHp)) - (b.hp / Math.max(1, b.maxHp)))[0] || pu;
+      const healAmt = Math.max(6, Math.round(lowest.maxHp * 0.08 * refineMult));
+      lowest.hp = Math.min(lowest.maxHp, lowest.hp + healAmt);
+      aliveAllies.forEach(a => { a.buffs.atkBuff12 = 2; });
+      liveSummary.healAmt = healAmt;
+      liveSummary.note = `+${healAmt} HP (${lowest.name}) · +12% ATK toàn đội 2L`;
+      addLog(`📣 [${m.name}] Hồi +${healAmt} HP cho ${lowest.name} & +12% ATK toàn đội trong 2 lượt!`, 'heal');
+      gainSkillExp('singing', 12, 1.0);
+    } else if (m.eff === 'immortal_domain') {
+      const aliveAllies = combatState.allies.filter(a => a.hp > 0);
+      let totH = 0, totSh = 0;
+      aliveAllies.forEach(a => {
+        let cleared = 0;
+        for (const dk of ['bleed','poison','slow','weakened','silence','blind','exposed','stun']) {
+          if (cleared >= 2) break;
+          if ((a.buffs?.[dk] || 0) > 0) { a.buffs[dk] = 0; cleared++; }
+        }
+        const sh = Math.max(12, Math.round(a.maxHp * 0.28 * refineMult));
+        const hl = Math.max(10, Math.round(a.maxHp * 0.18 * refineMult));
+        a.buffs.qi_shield = (a.buffs.qi_shield || 0) + sh;
+        a.hp = Math.min(a.maxHp, a.hp + hl);
+        a.buffs.spdBuff15 = 2;
+        totH += hl; totSh += sh;
+      });
+      liveSummary.healAmt = totH;
+      liveSummary.shieldAmt = totSh;
+      liveSummary.note = `Xóa 2 Debuff · Khiên 28% · Hồi 18% · +15% SPD (2L)`;
+      addLog(`✨ [${m.name}] Xóa 2 Debuff, dựng Khiên 28% Max HP, hồi 18% Max HP & +15% SPD cho TOÀN ĐỘI (2 lượt)!`, 'heal');
+      gainSkillExp('qi', 18, 1.2);
+    } else if (m.eff === 'war_song') {
       const songMult = (p.race === 'elf' && p.gender === 'female') ? 1.2 : 1.0;
       const staGain = Math.round(15 * songMult);
       combatState.allies.forEach(a => { if (a.hp > 0) a.sta = Math.min(a.maxSta, a.sta + staGain); });
@@ -8483,17 +8706,11 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
     }
     if (m.needLoaded && p.equip.main_hand) p.equip.main_hand.loaded = false;
 
-    // Chiêu quét Tiền tuyến (aoeRow === 0): nếu Hàng 0 địch trống, tự quét hàng gần nhất có địch!
-    let targets;
-    if (m.aoeAll) {
-      targets = combatState.enemies.filter(e => e.hp > 0);
-    } else if (m.aoeRow === 0) {
-      const aliveEn = combatState.enemies.filter(e => e.hp > 0);
-      const nearestRow = aliveEn.length > 0 ? Math.min(...aliveEn.map(e => e.row || 0)) : 0;
-      targets = aliveEn.filter(e => (e.row || 0) === nearestRow);
-    } else {
-      targets = [target];
-    }
+    // Tự động chọn danh sách mục tiêu theo quy tắc targetRule (PHẦN 1 & 2)
+    let targets = autoTargets.filter(e => e && e.hp > 0);
+    if (targets.length === 0 && target) targets = [target];
+    const splashTargets = (autoRule === 'front_plus_splash' && targets.length > 1) ? targets.slice(1) : [];
+    if (autoRule === 'front_plus_splash' && targets.length > 0) targets = [targets[0]];
     const hits = m.hits || 1;
     const wep = p.equip.main_hand;
     const wepDef = wep ? WEAPON_TYPES[wep.wepType] : null;
@@ -8526,7 +8743,10 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
         const elfRangedAcc = (skId === 'ranged' && p.race === 'elf' && p.gender === 'male') ? 10 : 0;
         const dmgType = m.isQi ? 'magic' : 'physical';
 
-        let raw = (baseDmg + skLv * 1.1) * m.mult * dmgBonus * armBreakMult * zone.partMult;
+        const effBaseAtk = m.hybridAtk ? Math.max(baseDmg + skLv * 1.1, playerMatkRef) : (baseDmg + skLv * 1.1);
+        let raw = effBaseAtk * m.mult * dmgBonus * armBreakMult * zone.partMult;
+        if (m.eff === 'blood_execute' && (t.hp / Math.max(1, t.maxHp)) < 0.50) raw *= 1.20;
+        if (pu.buffs.atkBuff12 > 0) raw *= 1.12;
         if (shortMeleeBlocked) raw *= 0.65;
         if (rangedAtFront) raw *= 0.80;
         const rawDmgBonusPct = applyStatCap('dmgBonus', Math.round((cb.atkMult + (skId === 'melee' ? cb.meleeMult : 0) + (skId === 'ranged' ? cb.rangedMult : 0) + (m.isQi ? cb.qiMult : 0)) * 100));
@@ -8567,7 +8787,7 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
         if (dmgType === 'magic' && wMod.magicMult) raw *= (1 + wMod.magicMult);
         if (dmgType === 'physical' && wMod.physMult) raw *= (1 + wMod.physMult);
         const mutCrit = combatState.mutated?.critAdd || 0;
-        const critRatePct = 8 + cb.critAdd + arcCrit + blinkCrit + (wMod.critAdd || 0) + mutCrit + (p.race === 'shadowkin' && G.world.period === 2 ? 15 : 0) + (skId === 'ranged' ? skLv * 0.35 : 0);
+        const critRatePct = 8 + (m.critAdd || 0) + cb.critAdd + arcCrit + blinkCrit + (wMod.critAdd || 0) + mutCrit + (p.race === 'shadowkin' && G.world.period === 2 ? 15 : 0) + (skId === 'ranged' ? skLv * 0.35 : 0);
         // Long Duệ: +0.5% Crit Damage Bonus cho mỗi 1% Crit Rate
         const dragonCdBonus = p.race === 'dragonkin' ? Math.round(critRatePct * 0.5) : 0;
         const enemyEva = t.buffs.distract > 0 ? 0 : Math.min(35, Math.round((t.spd || 18) * 0.45) + (wMod.evaAdd || 0));
@@ -8657,12 +8877,18 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
             if (t.hp <= 0) checkUnitDeath(t);
           }
         }
-        if (p.race === 'beastkin' || (m.id === 'm01' && (curWepType === 'dagger' || curWepType === 'fist'))) {
+        if (p.race === 'beastkin' || (m.id === 'm01' && (curWepType === 'dagger' || curWepType === 'fist') && Math.random() < 0.35)) {
           t.buffs.beastBleedStacks = Math.min(5, (t.buffs.beastBleedStacks || 0) + 1);
           t.buffs.bleed = Math.max(t.buffs.bleed || 0, 2);
           fxTxt += ` [⚔ Chảy Máu ${t.buffs.beastBleedStacks}/5]`;
           debuffApplied = true;
         }
+        // Hiệu ứng đặc biệt của 10 Skill mới (m08–m15)
+        if (m.eff === 'armor_pierce') { t.buffs.exposed = Math.max(t.buffs.exposed || 0, 2); fxTxt += ' [🎯 Sơ Hở 2L]'; debuffApplied = true; }
+        if (m.eff === 'frost_arrow') { t.buffs.slow = Math.max(t.buffs.slow || 0, 2); t.av = (t.av || 0) + 10; fxTxt += ' [❄ -20% SPD · +10 AV]'; debuffApplied = true; }
+        if (m.eff === 'thunder_row' && Math.random() < 0.25) { t.buffs.stun = 1; fxTxt += ' [⚡ CHOÁNG 1L]'; debuffApplied = true; }
+        if (m.eff === 'blade_storm') { t.buffs.bleed = Math.max(t.buffs.bleed || 0, 2); t.buffs.beastBleedStacks = Math.min(5, (t.buffs.beastBleedStacks || 0) + 2); t.buffs.defDown15 = 2; fxTxt += ' [🩸 2 Chảy Máu · -15% Giáp]'; debuffApplied = true; }
+        if (m.eff === 'void_gravity') { t.av = (t.av || 0) + 12; t.buffs.weakened = Math.max(t.buffs.weakened || 0, 2); fxTxt += ' [🌀 +12 AV · Suy Yếu -20% ATK]'; debuffApplied = true; }
         const debuffExtraTurn = (p.race === 'voidweaver' && p.gender === 'male') ? 1 : 0;
         // Dầu vũ khí trên đòn AoE: trừ đúng 1 oilCharges cho cả hành động nhưng kích hoạt lên mọi mục tiêu trúng đòn!
         if (wep && wep.oil && (wep.oilCharges > 0 || oilUsedThisAction)) {
@@ -8733,6 +8959,24 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
       }
     });
 
+    // m15 Thiên Phạt Vết Nứt: nổ lan 85% ATK Sát thương chuẩn lên toàn địch còn lại!
+    if (m.eff === 'rift_smite' && splashTargets.length > 0) {
+      const hybridRef = Math.max(playerAtkRef, playerMatkRef);
+      const splashTrue = Math.max(8, Math.round(hybridRef * 0.85 * refineMult));
+      splashTargets.forEach(st => {
+        if (st.hp <= 0) return;
+        const prev = st.hp;
+        st.hp = Math.max(0, st.hp - splashTrue);
+        const act = Math.min(prev, splashTrue);
+        totalActualDmg += act;
+        liveSummary.totalDmg += act;
+        if (typeof CombatStatsTracker !== 'undefined') CombatStatsTracker.addDamage(pu.uid, act);
+        if (typeof CombatPixelStage !== 'undefined') CombatPixelStage.triggerAttack(pu.uid, st.uid, 'void', `⚡-${splashTrue}`);
+        addLog(`⚡ [Nổ Lan Vết Nứt] Gây ${splashTrue} Sát thương CHUẨN lên ${st.name}! (HP còn ${st.hp})`, 'loot');
+        if (st.hp <= 0) { if (typeof CombatStatsTracker !== 'undefined') CombatStatsTracker.addKill(pu.uid); checkUnitDeath(st); }
+      });
+    }
+
     if (pu.buffs.arcaneCrit > 0) pu.buffs.arcaneCrit = 0;
     const voidLS = (m.isQi && p.race === 'voidweaver') ? 0.12 : 0;
     const vampLS = p.race === 'vampire' ? 0.05 : 0;
@@ -8760,10 +9004,14 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
     addLog('⚡ [Liên Hoàn Chớp Nhoáng] Giảm 40% trễ lượt AV!', 'intel');
   }
   const fastTuMult = combatState.mutated?.fastTu ? 0.80 : 1.0;
-  pu.av = Math.round((spInf.tu || (100 * hMult)) * quickMult * fastTuMult * (pu.buffs.exhausted ? 1.5 : 1.0));
+  const spdBuffMult = (pu.buffs.spdBuff15 > 0) ? 0.85 : 1.0;
+  pu.av = Math.round(tuBase * quickMult * fastTuMult * spdBuffMult * (pu.buffs.exhausted ? 1.5 : 1.0));
   if (typeof triggerCommanderPetFollowUp === 'function') triggerCommanderPetFollowUp();
   if (pu.buffs.qi_blade > 0) pu.buffs.qi_blade--;
   if (pu.buffs.berserk > 0) pu.buffs.berserk--;
+  if (pu.buffs.ironCounter > 0) pu.buffs.ironCounter--;
+  if (pu.buffs.atkBuff12 > 0) pu.buffs.atkBuff12--;
+  if (pu.buffs.spdBuff15 > 0) pu.buffs.spdBuff15--;
   if (pu.buffs.ignoreTrauma > 0) pu.buffs.ignoreTrauma--;
   if (pu.buffs.magicTouched > 0) pu.buffs.magicTouched--;
   if (pu.buffs.silence > 0) pu.buffs.silence--;
@@ -8909,7 +9157,6 @@ function getWaifuSupportKit(a) {
 function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = null) {
   const a = combatState.allies.find(u => u.uid === allyUid);
   if (!a) return;
-  if (typeof TargetSelector !== 'undefined') TargetSelector.cancel();
   combatState.waitingInput = false;
 
   // Mỹ Nhân thuần Hỗ Trợ (chỉ dùng 6 chiêu Hỗ Trợ theo cấp R / SR / SSR / UR)
@@ -8991,24 +9238,35 @@ function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = n
     return;
   }
 
-  const target = (chosenTargetUid && combatState.enemies.find(e => e.uid === chosenTargetUid && e.hp > 0))
-    || combatState.enemies.find(e => e.uid === combatState.targetUid && e.hp > 0)
-    || combatState.enemies.find(e => e.hp > 0);
-  // Xử lý đúng 2 Skill chuẩn của Tướng Gacha (R_ROSTER_5: hệ số dmgMult, TU = 1000/SPD * h, SP cost/gain, Pen, Crit, Buff/Heal)
+  const autoTargetsAlly = resolveAutoTargets(a, 'front_first', false);
+  const target = autoTargetsAlly[0] || combatState.enemies.find(e => e.hp > 0);
+  // Xử lý Skill chuẩn của Tướng Gacha với tự động nhắm mục tiêu theo targetRule & hồi chiêu (CD)
   if (a.isV2Hero && a.heroDef && Array.isArray(a.heroDef.skillDefs) && typeof act === 'string' && act.startsWith('v2sk_')) {
     const skIdx = parseInt(act.slice(5), 10) || 0;
     const sk = a.heroDef.skillDefs[skIdx] || a.heroDef.skillDefs[0];
     if (sk) {
+      if (!a.skillCd) a.skillCd = {};
+      const cdLeft = Number(a.skillCd[sk.id] || 0);
+      if (cdLeft > 0) {
+        if (autoAdvance) { combatState.waitingInput = true; toast(`[${sk.name}] còn hồi chiêu ${cdLeft} lượt!`, 'amber'); return; }
+        return executeAllyManual(allyUid, 'v2sk_0', autoAdvance);
+      }
       const needSp = sk.spCost || 0;
       if (needSp > 0 && (combatState.teamSp ?? 0) < needSp) {
         if (autoAdvance) { combatState.waitingInput = true; toast(`Cần ${needSp} SP đội để dùng [${sk.name}]!`, 'red'); return; }
         return executeAllyManual(allyUid, 'v2sk_0', autoAdvance);
       }
+      // Giảm CD các chiêu khác mỗi lượt hành động, rồi gắn CD cho chiêu vừa dùng
+      Object.keys(a.skillCd).forEach(k => { if (a.skillCd[k] > 0) a.skillCd[k]--; });
+      if ((sk.cd || 0) > 0) a.skillCd[sk.id] = sk.cd;
       if (needSp > 0) combatState.teamSp = Math.max(0, (combatState.teamSp ?? 0) - needSp);
       if (sk.spGain > 0) combatState.teamSp = Math.min(combatState.maxSp || 10, (combatState.teamSp ?? 0) + sk.spGain);
       const spdVal = Math.max(8, a.spd || a.heroDef.spd || 20);
-      const tu = Math.max(10, Math.round((1000 / spdVal) * (sk.h || 1.0)));
+      const tu = sk.tu || Math.max(10, Math.round((1000 / spdVal) * (sk.h || 1.0)));
       const spTxt = needSp > 0 ? `(-${needSp} SP)` : (sk.spGain > 0 ? `(+${sk.spGain} SP)` : '');
+      const skRule = sk.targetRule || (sk.targetType === 'enemy_all' ? 'enemy_all' : sk.type === 'heal' ? 'ally_single' : sk.type === 'buff' ? 'self' : 'front_first');
+      const resolvedHits = resolveAutoTargets(a, skRule, false);
+      const primaryTgt = resolvedHits[0] || target;
 
       if (sk.type === 'buff' && sk.eff === 'phys_guard_30_sta_8') {
         a.buffs.physGuard30 = 1;
@@ -9050,20 +9308,18 @@ function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = n
         if (typeof SkillVFXEngine !== 'undefined') SkillVFXEngine.start({ skillId: sk.id, actorUid: a.uid, targetUid: lowest.uid, isBuff: true });
         SFX.play('heal');
         addLog(`✨ ${a.name} dùng [${sk.name} · ${sk.vnName}] lên ${lowest.name}: Hồi +${hHp} HP & +${hSta} STA · ${tu} TU ${spTxt}`, 'heal');
-      } else if (target) {
+      } else if (primaryTgt) {
         const aliveE = combatState.enemies.filter(e => e.hp > 0);
-        let hitList = [target];
-        if (sk.targetType === 'enemy_all') {
-          hitList = aliveE;
-        } else if (sk.splashCount && aliveE.length > 1) {
-          const others = aliveE.filter(e => e.uid !== target.uid);
-          if (others.length > 0) hitList = [target, pick(others)];
+        let hitList = resolvedHits.length > 0 ? resolvedHits : [primaryTgt];
+        if (sk.splashCount && hitList.length === 1 && aliveE.length > 1) {
+          const others = aliveE.filter(e => e.uid !== primaryTgt.uid);
+          if (others.length > 0) hitList = [primaryTgt, pick(others)];
         }
         const atkVal = (a.dmg || a.heroDef.baseAtk || 12) * (a.buffs.empowered ? 1.25 : 1.0) * (a.buffs.atkBuff12 ? 1.12 : 1.0);
         a.buffs.empowered = 0; a.buffs.atkBuff12 = 0;
         const isMagic = sk.dmgType === 'magic';
         if (typeof SkillVFXEngine !== 'undefined') {
-          SkillVFXEngine.start({ skillId: sk.id, kind: isMagic ? 'void' : (sk.dmgType === 'ranged' ? 'bow' : 'slash'), actorUid: a.uid, targetUid: target.uid, isBuff: false });
+          SkillVFXEngine.start({ skillId: sk.id, kind: isMagic ? 'void' : (sk.dmgType === 'ranged' ? 'bow' : 'slash'), actorUid: a.uid, targetUid: primaryTgt.uid, isBuff: false });
         }
         let sumActual = 0, sumCrits = 0, effTxt = '';
         hitList.forEach(tgt => {
@@ -9078,22 +9334,21 @@ function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = n
           const critMult = isCrit ? ((a.critDmg || 150) / 100) : 1.0;
           if (isCrit) sumCrits++;
           let skillMult = sk.dmgMult || 1.0;
-          // Nội tại Ấn Cổ Thụ của Sylvan (+5% ST mỗi tầng)
+          // Nội tại Ấn Cổ Thụ của Sylvan (+4% ST, giới hạn cứng 1 tầng/kẻ địch)
           if (a.heroDef.id === 'h_s_sylvan' && (tgt.buffs?.sylvanMarks || 0) > 0) {
-            skillMult *= (1 + tgt.buffs.sylvanMarks * 0.05);
+            skillMult *= 1.04;
           }
           // Morrow Skill 2: +20% ST & Hút máu 25% nếu mục tiêu có debuff / Huyết Hồn
           const hasDebuff = !!(tgt.buffs && (tgt.buffs.soulBleedStacks || tgt.buffs.bleed || tgt.buffs.poison || tgt.buffs.sporePoisonStacks || tgt.buffs.weakened || tgt.buffs.slow || tgt.buffs.exposed || tgt.buffs.sylvanMarks));
           if (sk.eff === 'reaper_toll' && hasDebuff) skillMult *= 1.20;
 
           let dmg = Math.max(2, Math.round(atkVal * skillMult * defMult * critMult));
-          // Sylvan Skill 2: kích nổ toàn bộ Ấn Cổ Thụ (+10% ATK ST chuẩn mỗi tầng)
+          // Sylvan Skill 2: kích nổ [Ấn Cổ Thụ] (1 tầng tối đa) gây thêm +18% ATK sát thương chuẩn & xóa Ấn
           if (sk.eff === 'detonate_sylvan' && (tgt.buffs?.sylvanMarks || 0) > 0) {
-            const stCnt = tgt.buffs.sylvanMarks;
-            const trueBurst = Math.max(4, Math.round(atkVal * 0.10 * stCnt));
+            const trueBurst = Math.max(4, Math.round(atkVal * 0.18));
             dmg += trueBurst;
             tgt.buffs.sylvanMarks = 0;
-            effTxt += ` [🌿 Kích nổ ${stCnt} Ấn +${trueBurst} Chuẩn]`;
+            effTxt += ` [🌿 Kích nổ Ấn +${trueBurst} Chuẩn]`;
           }
           if (typeof CombatPixelStage !== 'undefined') {
             const vfx = isMagic ? 'void' : (sk.dmgMult >= 1.25 ? 'heavy' : 'slash');
@@ -9125,8 +9380,8 @@ function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = n
             effTxt += ` [🍄 Độc Nấm ${tgt.buffs.sporePoisonStacks}/3]`;
           }
           if (sk.eff === 'apply_sylvan_mark' && tgt.hp > 0) {
-            tgt.buffs.sylvanMarks = Math.min(3, (tgt.buffs.sylvanMarks || 0) + 1);
-            effTxt += ` [🌿 Ấn Cổ Thụ ${tgt.buffs.sylvanMarks}/3]`;
+            tgt.buffs.sylvanMarks = 1; // Giới hạn cứng tối đa 1 tầng [Ấn Cổ Thụ] mỗi kẻ địch
+            effTxt += ' [🌿 Ấn Cổ Thụ 1/1]';
           }
           if (sk.delayAv && tgt.hp > 0) {
             tgt.av = (tgt.av || 0) + sk.delayAv;
@@ -9350,10 +9605,9 @@ function runAllyAI(a) {
 function runEnemyAI(en) {
   const aliveAllies = combatState.allies.filter(a => a.hp > 0);
   if (aliveAllies.length === 0) return;
-  // Tiền tuyến che chắn Hậu tuyến nếu địch cận chiến
-  const front = aliveAllies.filter(a => a.row === 0);
-  const pool = (!en.ranged && front.length > 0) ? front : aliveAllies;
-  const target = pick(pool);
+  // Quái tuân thủ quy tắc lưới 3×2: front_first (Hàng 1 → 2 → 3, ưu tiên cùng làn)
+  const enRule = en.targetRule || 'front_first';
+  const target = resolveAutoTargets(en, enRule, true)[0] || aliveAllies[0];
   if (typeof CombatPixelStage !== 'undefined') {
     CombatPixelStage.triggerAttack(en.uid, target?.uid, en.ranged ? 'bow' : (en.poison ? 'poison' : 'slash'), '');
   }
@@ -9402,7 +9656,15 @@ function runEnemyAI(en) {
   // Phân loại Vật Lý vs Phép Thuật + PvP Spell AI (kiểm tra Câm lặng TRƯỚC khi giảm lượt!)
   let enDmgEff = en.dmg;
   let enDmgType = 'physical';
-  if (en.buffs.weakened > 0) { enDmgEff = Math.round(enDmgEff * 0.70); en.buffs.weakened--; }
+  if (en.buffs.weakened > 0) { enDmgEff = Math.round(enDmgEff * 0.80); en.buffs.weakened--; }
+  if (target.buffs?.ironCounter > 0) {
+    enDmgEff = Math.round(enDmgEff * 0.75);
+    const pAtk = target.isPlayer ? (getCharacterStats(G.player)?.computed?.atk || 18) : (target.dmg || 16);
+    const refl = Math.max(4, Math.round(pAtk * 0.45));
+    en.hp = Math.max(0, en.hp - refl);
+    addLog(`🛡 [Thiết Bích Phản Chấn] Giảm 25% ST & phản ngược ${refl} ST lên ${en.name}!`, 'intel');
+    if (en.hp <= 0) { checkUnitDeath(en); return; }
+  }
   const isSilenced = (en.buffs.silence || 0) > 0;
   if (isSilenced) { enDmgEff = Math.round(enDmgEff * 0.82); en.buffs.silence--; }
   let enemySpellTxt = '';
@@ -9640,11 +9902,14 @@ function finishCombat(victory) {
       G.tower.curFloor = fl + 1;
       const sil = 25 + fl * 8;
       addSilver(sil);
-      let extra = '';
+      const towerRefLv = Math.max(5, Math.round(8 + fl * 3.5));
+      const towerSeeds = getExpSeedGain(towerRefLv, fl % 5 === 0 ? 5.5 : 2.2);
+      addExpSeeds(towerSeeds, `Tháp Tầng ${fl}`);
+      let extra = ` + 💠 ${formatCompactNum(towerSeeds)} Hạt EXP`;
       if (fl % 5 === 0) {
         G.gachaTickets = (G.gachaTickets || 0) + 1;
         addMaterial('mana_core', 1, 'tot');
-        extra = ' + 🎟 1 Vé Gacha + 1 Lõi Ma Tinh!';
+        extra += ' + 🎟 1 Vé Gacha + 1 Lõi Ma Tinh!';
       }
       // Chọn 3 Phước Lành Roguelike cho tầng tiếp theo
       G.tower.pendingChoice = TOWER_BLESSINGS.slice().sort(() => Math.random() - 0.5).slice(0, 3).map(b => b.id);
@@ -9668,8 +9933,10 @@ function finishCombat(victory) {
       G.daily.mutatedDone = true;
       G.gachaTickets = (G.gachaTickets || 0) + 2;
       addMaterial('mana_core', 2, 'tot');
+      const mutSeeds = getExpSeedGain(Math.max(10, getMainStatLv(G)), 3.0);
+      addExpSeeds(mutSeeds, 'Bí Cảnh Đột Biến');
       G.inv.push(makeConsumable('chest_mut', 'Rương Hoàng Kim Đột Biến', { openChest: 3 }, 160, 0.5, 1));
-      addLog(`☢ [HOÀN THÀNH BÍ CẢNH ĐỘT BIẾN HÔM NAY]! Nhận 🎟 2 Vé Gacha, 2x Lõi Ma Tinh & 1 Rương Hoàng Kim!`, 'intel');
+      addLog(`☢ [HOÀN THÀNH BÍ CẢNH ĐỘT BIẾN HÔM NAY]! Nhận 🎟 2 Vé Gacha, 💠 +${formatCompactNum(mutSeeds)} Hạt EXP, 2x Lõi Ma Tinh & 1 Rương Hoàng Kim!`, 'intel');
       toast('☢ Thắng Bí Cảnh Đột Biến! (+2 Vé Gacha)', 'green');
     } else {
       G.player.hp = Math.max(20, Math.round(getEffectiveMaxHp(G.player) * 0.40));
@@ -9833,7 +10100,31 @@ function finishCombat(victory) {
     }
     if (G.player.race === 'dragonkin') silver = Math.round(silver * 1.20); // Long Duệ: +20% tiền thưởng săn quái/truy nã
     G.player.silver += silver;
-    addLog(`★ CHIẾN THẮNG! Nhận ${silver} Đồng bạc${G.player.race==='dragonkin'?' (Long Duệ +20%)':''}.`, 'heal');
+    // Thưởng Hạt EXP theo công thức giảm dần tốc độ farm + cộng trực tiếp ~4% EXP trận cho Tướng tham chiến (PHẦN 7)
+    const avgEnLv = Math.max(1, Math.round(enemies.reduce((s, e) => s + Number(e.lv || 1), 0) / Math.max(1, enemies.length)));
+    const isHardFight = (G.world?.period === 2) || !!(G.world?.crises && G.world.crises[G.player.loc]) || enemies.some(e => e.boss || e.eid === 'legacy_ghost');
+    const seedReward = getExpSeedGain(avgEnLv, isHardFight ? 1.5 : 1.0);
+    addExpSeeds(seedReward, 'Chiến thắng');
+    let heroLvUps = [];
+    combatState.allies.filter(a => a.isV2Hero && a.heroInst).forEach(a => {
+      const inst = G.heroBox.find(x => x.uid === a.heroInst.uid);
+      if (!inst) return;
+      inst.lv = Math.max(1, Number(inst.lv || 1));
+      inst.exp = Math.max(0, Number(inst.exp || 0));
+      const maxLv = getHeroMaxLv(inst.star);
+      if (inst.lv < maxLv) {
+        const need = getHeroExpCost(inst.lv);
+        const directGain = Math.max(4, Math.round(need * 0.04)); // ~4% cấp độ kế tiếp
+        inst.exp += directGain;
+        while (inst.lv < maxLv && inst.exp >= getHeroExpCost(inst.lv)) {
+          inst.exp -= getHeroExpCost(inst.lv);
+          inst.lv += 1;
+          heroLvUps.push(`${a.heroDef?.name || 'Tướng'}→Lv.${inst.lv}`);
+        }
+      }
+    });
+    const lvUpMsg = heroLvUps.length ? ` · ⬆ Lên cấp: ${heroLvUps.join(', ')}` : '';
+    addLog(`★ CHIẾN THẮNG! Nhận ${silver} Đồng bạc${G.player.race==='dragonkin'?' (Long Duệ +20%)':''} & 💠 +${formatCompactNum(seedReward)} Hạt EXP${isHardFight ? ' (Đêm/Tinh Anh ×1.5)' : ''}${lvUpMsg}.`, 'heal');
 
     // Phần thưởng Bí Cảnh / Phó Bản (Rương + Bí Kíp + Lõi Ma Tinh!)
     if (combatState.dungeonId) {
@@ -9973,6 +10264,7 @@ function openModal(type, extra = null) {
   else if (type === 'guild_hall') { titleEl.textContent = '🏛 Hội Quán — Bang Hội Hoang Nguyên'; renderGuildHallModal(bodyEl); if (onlineState.loggedIn) loadGuildHallRealData(); }
   else if (type === 'harem') { titleEl.textContent = '🌸 Hậu Cung & Gia Viên — Xây Nhà · Nội Thất · Mỹ Nhân'; renderHaremModal(bodyEl); }
   else if (type === 'hero_gacha_v2') { titleEl.textContent = '🎴 Triệu Hồi Tướng'; renderV2HeroGachaModal(bodyEl); }
+  else if (type === 'skill_gacha') { titleEl.textContent = '✨ Gacha Kỹ Năng Main'; renderSkillGachaModal(bodyEl); }
   else if (type === 'hero_vault') { titleEl.textContent = '🏛 Kho Tướng · Kéo-Thả Đội Hình · Nâng Sao ★'; renderHeroVaultModal(bodyEl); }
   else if (type === 'bonds') { titleEl.textContent = '💕 Sổ Tay Quan Hệ — NPC · Mỹ Nhân · Tướng · Thú'; renderBondsCodexModal(bodyEl); }
   else if (type === 'friends') { titleEl.textContent = '🤝 Danh Bạ Bạn Hữu — Kết Bạn · Trò Chuyện · Tặng Quà'; renderFriendsModal(bodyEl); }
@@ -11224,10 +11516,209 @@ function equipPetGear(slotId, cost) {
   renderAll();
 }
 
+// ==================== KHO KỸ NĂNG & GACHA KỸ NĂNG RIÊNG BIỆT (PHẦN 2 & 3) ====================
+const SKILL_GACHA_RATES = { R: 68.0, S: 22.0, SS: 7.2, SSS: 2.3, SSR: 0.5 };
+const SKILL_GACHA_PITY_S = 20;
+const SKILL_GACHA_PITY_SSR = 120;
+const SKILL_GACHA_COST_1 = 2;  // 2 Ruby / lượt
+const SKILL_GACHA_COST_10 = 18; // 18 Ruby / 10 lượt
+
+function ensureOwnedSkills(state) {
+  const g = state || (typeof G !== 'undefined' ? G : null);
+  if (!g) return {};
+  if (!g.skillGacha || typeof g.skillGacha !== 'object') {
+    g.skillGacha = { totalPulls: 0, pitySS: 0, pitySSR: 0 };
+  }
+  if (!g.ownedSkills || typeof g.ownedSkills !== 'object') {
+    g.ownedSkills = {};
+  }
+  // 6 kỹ năng gốc (m01–m06) luôn mở sẵn ở Lv.1
+  ['m01','m02','m03','m04','m05','m06'].forEach(id => {
+    if (!g.ownedSkills[id]) g.ownedSkills[id] = { lv: 1, dupes: 0 };
+  });
+  return g.ownedSkills;
+}
+
+function getSkillRefineMult(mid) {
+  const owned = ensureOwnedSkills(G);
+  const lv = Math.max(1, Math.min(5, Number(owned[mid]?.lv || 1)));
+  return 1 + (lv - 1) * 0.06; // +6% hiệu suất mỗi cấp tinh luyện (tối đa Lv.5 = +24%)
+}
+
+function getSkillRefineNeed(lv) {
+  return Math.max(1, Number(lv || 1)); // Lv1→2 cần 1 mảnh, 2→3 cần 2, 3→4 cần 3, 4→5 cần 4
+}
+
+function refineOwnedSkill(mid) {
+  const owned = ensureOwnedSkills(G);
+  const entry = owned[mid];
+  const m = MOVES_40.find(x => x.id === mid);
+  if (!entry || !m) return;
+  if (entry.lv >= 5) return toast(`[${m.name}] đã đạt Tinh Luyện tối đa Lv.5!`, 'amber');
+  const need = getSkillRefineNeed(entry.lv);
+  if ((entry.dupes || 0) < need) return toast(`Cần ${need} Mảnh Tinh Luyện [${m.name}] (Đang có ${entry.dupes || 0}).`, 'red');
+  entry.dupes -= need;
+  entry.lv += 1;
+  if (typeof SFX !== 'undefined') SFX.play('victory');
+  saveToStorage();
+  toast(`✨ [${m.name}] tăng lên Lv.${entry.lv} (+${(entry.lv - 1) * 6}% hiệu suất)!`, 'green');
+  if (activeModal === 'moves') renderMovesModal(document.getElementById('modal-body'));
+  if (activeModal === 'skill_gacha') renderSkillGachaModal(document.getElementById('modal-body'));
+}
+
+function rollOneSkillGacha(state) {
+  const g = state || G;
+  ensureOwnedSkills(g);
+  const sg = g.skillGacha;
+  sg.totalPulls = (sg.totalPulls || 0) + 1;
+  sg.pitySS = (sg.pitySS || 0) + 1;
+  sg.pitySSR = (sg.pitySSR || 0) + 1;
+
+  let rarity = 'R';
+  if (sg.pitySSR >= SKILL_GACHA_PITY_SSR) {
+    rarity = 'SSR';
+  } else if (sg.pitySS >= SKILL_GACHA_PITY_S) {
+    // Bảo hiểm 20 lượt: đảm bảo ≥ S/SS
+    const r20 = Math.random() * 100;
+    if (r20 < 2.5) rarity = 'SSR';
+    else if (r20 < 12) rarity = 'SSS';
+    else if (r20 < 40) rarity = 'SS';
+    else rarity = 'S';
+  } else {
+    const roll = Math.random() * 100;
+    if (roll < SKILL_GACHA_RATES.SSR) rarity = 'SSR';
+    else if (roll < SKILL_GACHA_RATES.SSR + SKILL_GACHA_RATES.SSS) rarity = 'SSS';
+    else if (roll < SKILL_GACHA_RATES.SSR + SKILL_GACHA_RATES.SSS + SKILL_GACHA_RATES.SS) rarity = 'SS';
+    else if (roll < SKILL_GACHA_RATES.SSR + SKILL_GACHA_RATES.SSS + SKILL_GACHA_RATES.SS + SKILL_GACHA_RATES.S) rarity = 'S';
+    else rarity = 'R';
+  }
+
+  if (rarity === 'SSR') { sg.pitySSR = 0; sg.pitySS = 0; }
+  else if (rarity !== 'R') { sg.pitySS = 0; }
+
+  const pool = MOVES_40.filter(m => (m.rarity || 'R') === rarity);
+  const picked = pool.length ? pool[Math.floor(Math.random() * pool.length)] : MOVES_40[0];
+  const isNew = !g.ownedSkills[picked.id];
+  if (isNew) {
+    g.ownedSkills[picked.id] = { lv: 1, dupes: 0 };
+  } else {
+    g.ownedSkills[picked.id].dupes = (g.ownedSkills[picked.id].dupes || 0) + 1;
+  }
+  return { skill: picked, rarity, isNew, dupesNow: g.ownedSkills[picked.id].dupes, lv: g.ownedSkills[picked.id].lv };
+}
+
+function doSkillGachaPull(times = 1) {
+  ensureOwnedSkills(G);
+  const devFree = (typeof isDevMode === 'function' && isDevMode());
+  const cost = times >= 10 ? SKILL_GACHA_COST_10 : (SKILL_GACHA_COST_1 * times);
+  const haveRuby = Number(G.player?.ruby || 0);
+  if (!devFree && haveRuby < cost) {
+    return toast(`Cần ${cost} Ruby để quay ${times} lần Gacha Kỹ Năng (Đang có ${haveRuby} Ruby)!`, 'red');
+  }
+  if (!devFree) G.player.ruby = haveRuby - cost;
+  const results = [];
+  for (let i = 0; i < times; i++) results.push(rollOneSkillGacha(G));
+  G._lastSkillGachaResults = results;
+  if (typeof SFX !== 'undefined') SFX.play(results.some(r => ['SSR','SSS','SS'].includes(r.rarity)) ? 'victory' : 'chip');
+  saveToStorage();
+  if (typeof renderAll === 'function' && document.getElementById('ui-name')) renderAll();
+  if (activeModal === 'skill_gacha') renderSkillGachaModal(document.getElementById('modal-body'));
+  return results;
+}
+
+function renderSkillGachaModal(el) {
+  if (!el || !G) return;
+  const owned = ensureOwnedSkills(G);
+  const sg = G.skillGacha;
+  const rarStyle = {
+    SSR: 'border-amber-400 bg-amber-950/45 text-amber-200',
+    SSS: 'border-rose-400 bg-rose-950/40 text-rose-200',
+    SS:  'border-fuchsia-400 bg-fuchsia-950/40 text-fuchsia-200',
+    S:   'border-cyan-400 bg-cyan-950/35 text-cyan-200',
+    R:   'border-slate-600 bg-slate-900/60 text-slate-200'
+  };
+  const lastRes = Array.isArray(G._lastSkillGachaResults) ? G._lastSkillGachaResults : [];
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="gold-frame rounded-xl p-4 bg-gradient-to-br from-[#161129] via-[#111524] to-[#0c101b] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-base font-extrabold text-fuchsia-200">✨ BANNER GACHA KỸ NĂNG MAIN (ĐỘC LẬP)</div>
+            <div class="text-xs text-slate-300 mt-0.5">Không dùng chung Pool & Pity với Gacha Tướng · Quay trùng nhận <strong>Mảnh Tinh Luyện</strong> (+6%/Lv, tối đa Lv.5).</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-400/50 font-mono text-xs text-rose-200">♦ ${Number(G.player?.ruby || 0).toLocaleString()} Ruby</span>
+            <button onclick="openModal('moves')" class="btn-act px-2.5 py-1 rounded-lg text-xs text-amber-200">⚔ Lắp 6 Chiêu</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px] font-mono">
+          <div class="p-2 rounded bg-black/40 border border-slate-700 text-center"><div class="text-slate-400">Rank R</div><strong class="text-slate-200">68.0%</strong></div>
+          <div class="p-2 rounded bg-black/40 border border-cyan-700/60 text-center"><div class="text-cyan-400">Rank S</div><strong class="text-cyan-200">22.0%</strong></div>
+          <div class="p-2 rounded bg-black/40 border border-fuchsia-700/60 text-center"><div class="text-fuchsia-400">Rank SS</div><strong class="text-fuchsia-200">7.2%</strong></div>
+          <div class="p-2 rounded bg-black/40 border border-rose-700/60 text-center"><div class="text-rose-400">Rank SSS</div><strong class="text-rose-200">2.3%</strong></div>
+          <div class="p-2 rounded bg-black/40 border border-amber-500/70 text-center"><div class="text-amber-400">Rank SSR</div><strong class="text-amber-200">0.5%</strong></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono bg-black/35 rounded-lg px-3 py-2 border border-white/10">
+          <span>Tổng lượt quay: <strong class="text-amber-200">${sg.totalPulls || 0}</strong></span>
+          <span>Bảo hiểm ≥ S/SS: <strong class="text-cyan-300">${sg.pitySS || 0}/${SKILL_GACHA_PITY_S}</strong></span>
+          <span>Bảo hiểm SSR: <strong class="text-amber-300">${sg.pitySSR || 0}/${SKILL_GACHA_PITY_SSR}</strong></span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="doSkillGachaPull(1)" class="btn-primary px-4 py-2 rounded-lg text-xs font-bold">✨ Quay x1 (${SKILL_GACHA_COST_1} Ruby)</button>
+          <button onclick="doSkillGachaPull(10)" class="px-4 py-2 rounded-lg bg-gradient-to-r from-fuchsia-600 to-amber-500 text-slate-950 font-extrabold text-xs shadow-lg">🌟 Quay x10 (${SKILL_GACHA_COST_10} Ruby)</button>
+        </div>
+      </div>
+
+      ${lastRes.length > 0 ? `
+        <div class="panel rounded-xl p-3 space-y-2 border border-fuchsia-500/40">
+          <div class="text-xs font-bold text-fuchsia-200 uppercase">🎁 Kết Quả Vừa Quay (${lastRes.length} Kỹ Năng)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            ${lastRes.map(r => `
+              <div class="p-2 rounded-lg border ${rarStyle[r.rarity] || rarStyle.R} text-center space-y-1">
+                <div class="flex justify-center">${renderSkillPixelIcon(r.skill, 32)}</div>
+                <div class="text-[10px] font-mono font-bold">[${r.rarity}] ${r.isNew ? 'NEW!' : '+1 Mảnh'}</div>
+                <div class="text-[11px] font-bold truncate">${esc(r.skill.name)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="panel rounded-xl p-3 space-y-2">
+        <div class="text-xs font-bold text-amber-200 uppercase">📚 Toàn Bộ 16 Kỹ Năng Main & Tinh Luyện</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${MOVES_40.map(m => {
+            const o = owned[m.id];
+            const need = o ? getSkillRefineNeed(o.lv) : 0;
+            const canRef = o && o.lv < 5 && (o.dupes || 0) >= need;
+            return `<div class="p-2.5 rounded-lg border ${o ? (rarStyle[m.rarity || 'R'] || rarStyle.R) : 'border-slate-800 bg-black/40 opacity-65'} flex items-start gap-2.5">
+              ${renderSkillPixelIcon(m, 34)}
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-xs truncate">[${m.rarity || 'R'}] ${esc(m.name)}</span>
+                  <span class="font-mono text-[10px] shrink-0">${m.tu}TU · ${m.spCost > 0 ? '-' + m.spCost + 'SP' : '+' + (m.spGain || 0) + 'SP'}${m.cd > 0 ? ' · CD ' + m.cd : ''}</span>
+                </div>
+                <div class="text-[10px] text-slate-300">[${getTargetRuleLabel(m.targetRule)}] ${esc(m.desc)}</div>
+                <div class="flex items-center justify-between pt-1 text-[10px] font-mono">
+                  ${o ? `
+                    <span class="text-emerald-300">Lv.${o.lv}/5 (+${(o.lv - 1) * 6}%) · Mảnh: ${o.dupes || 0}</span>
+                    ${o.lv < 5 ? `<button onclick="refineOwnedSkill('${m.id}')" class="px-2 py-0.5 rounded ${canRef ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}" ${canRef ? '' : 'disabled'}>Tinh luyện (${o.dupes || 0}/${need})</button>` : '<span class="text-amber-300 font-bold">MAX Lv.5</span>'}
+                  ` : '<span class="text-slate-500">🔒 Chưa sở hữu — Quay Gacha Kỹ Năng</span>'}
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function isMoveUnlocked(m) {
   if (!G || !G.player) return false;
-  if (!m.reqSkill) return true;
-  if (G.player.skills[m.reqSkill] && G.player.skills[m.reqSkill].lv >= m.reqLv) return true;
+  if (typeof isDevMode === 'function' && isDevMode()) return true;
+  const owned = ensureOwnedSkills(G);
+  if (owned[m.id]) return true;
   return Array.isArray(G.player.learnedMoves) && G.player.learnedMoves.includes(m.id);
 }
 
@@ -11246,7 +11737,7 @@ function renderMovesModal(el) {
     return curWep && list.includes(curWep);
   };
 
-  const groups = ['all', 'Cơ bản', 'Cung', 'Pháp thuật'];
+  const groups = ['all', 'Cơ bản', 'Cung', 'Pháp thuật', 'Hỗ trợ', 'Phòng ngự', 'Sát thủ', 'Tối thượng'];
   const filtered = MOVES_40.filter(m => {
     if (movesFilterGroup === 'all') return true;
     return m.group === movesFilterGroup;
@@ -11293,10 +11784,9 @@ function renderMovesModal(el) {
 
     <!-- Hướng dẫn chỗ lấy Skill bá khí -->
     <div class="mb-3 p-2.5 rounded-xl bg-purple-950/30 border border-purple-500/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-      <span class="text-purple-200">💡 <strong>Cách mở khóa Skill bá khí:</strong> Đạt cấp kỹ năng yêu cầu, <strong>Tọa Thiền Tụ Khí</strong>, mua <strong>Bí Kíp</strong> tại Tàng Kinh Các hoặc cày rớt Bí Kíp ở <strong>Bí Cảnh / Phó Bản</strong>!</span>
+      <span class="text-purple-200">✨ <strong>16 Kỹ Năng Main:</strong> 6 chiêu cơ bản mở sẵn · 10 chiêu R/S/SS/SSS/SSR mở qua <strong>Gacha Kỹ Năng</strong> (quay trùng tăng Tinh Luyện +6%/Lv tối đa Lv.5)!</span>
       <div class="flex gap-1.5 shrink-0">
-        <button onclick="openModal('dojo')" class="px-2.5 py-1 rounded-lg bg-purple-800/60 hover:bg-purple-700 text-purple-100 font-semibold">📖 Tàng Kinh Các</button>
-        <button onclick="openModal('dungeon')" class="px-2.5 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800 text-rose-100 font-semibold">🏯 Bí Cảnh</button>
+        <button onclick="openModal('skill_gacha')" class="px-2.5 py-1 rounded-lg bg-fuchsia-700/80 hover:bg-fuchsia-600 text-white font-bold">✨ Gacha Kỹ Năng</button>
       </div>
     </div>
 
@@ -14910,8 +15400,9 @@ function renderTowerModal(el) {
           <div class="text-xs text-slate-300 mt-0.5">Leo tầng miễn phí (0 AP · Không mất đồ). Mỗi <strong>5 tầng</strong> có Boss rơi <strong>🎟 Vé Triệu Hồi Gacha + Lõi Ma Tinh</strong>!</div>
           <div class="text-[11px] font-mono text-emerald-300 mt-1">🏆 Kỷ lục cao nhất: <strong>Tầng ${t.bestFloor || 0}</strong> · Phước Lành đang có: <strong>${(t.blessings || []).length}</strong></div>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button onclick="enterTowerFloor()" class="btn-primary px-4 py-2 rounded-xl text-xs font-extrabold" ${(t.pendingChoice && t.pendingChoice.length)?'disabled':''}>⚔ Khiêu Chiến Tầng ${t.curFloor}</button>
+          <button onclick="sweepTowerExpSeeds()" class="px-3 py-2 rounded-xl bg-cyan-950/70 border border-cyan-400/60 text-cyan-200 hover:bg-cyan-900/70 text-xs font-bold" ${(t.bestFloor || 0) <= 0 || G.daily?.towerSweepDone ? 'disabled' : ''}>💠 ${G.daily?.towerSweepDone ? 'Đã Thu Hoạch Hôm Nay' : `Thu Hoạch Hạt EXP (T.${t.bestFloor || 0})`}</button>
           <button onclick="resetTowerRun()" class="btn-act px-3 py-2 rounded-xl text-xs text-rose-300">🔄 Reset Tầng 1</button>
         </div>
       </div>
@@ -26139,12 +26630,12 @@ const V2_NEW_5_HEROES = [
     id: 'h_s_sylvan', name: 'Sylvan', role: 'archer', rarity: 'S', releaseVersion: '3.0',
     avatar: 'assets/sprites/hero_sylvan.png',
     baseHp: 98, sta: 72, baseAtk: 17, pdef: 4, mdef: 8, spd: 25, pen: 10, critRate: 14, critDmg: 165,
-    passive: 'Tướng Rank S đầu tiên (3 Skill): tích [Ấn Cổ Thụ] (+5% ST/tầng), bắn xuyên giáp kích nổ ST chuẩn & Mưa Tên AoE!',
+    passive: 'Nội tại [Ấn Cổ Thụ]: mỗi kẻ địch tối đa 1 tầng (+4% ST khi Sylvan đánh); bắn xuyên giáp kích nổ +18% ATK ST chuẩn.',
     skills: ['Verdant Shot (Tiễn Mầm Xanh)', 'Antler Piercer (Mũi Tên Sừng Cổ)', 'Canopy Volley (Mưa Tên Cổ Thụ)'],
     skillDefs: [
-      { id:'sylvan_1', name:'Verdant Shot',   vnName:'Tiễn Mầm Xanh',    type:'atk', dmgType:'ranged', dmgMult:1.05, h:0.80, spCost:0, spGain:1, eff:'apply_sylvan_mark', targetType:'enemy_single', desc:'105% ATK tầm xa + gắn 1 tầng [Ấn Cổ Thụ] (tối đa 3 · +5% ST Sylvan/tầng) · +1 SP' },
-      { id:'sylvan_2', name:'Antler Piercer', vnName:'Mũi Tên Sừng Cổ',  type:'atk', dmgType:'ranged', dmgMult:1.48, bonusPen:20, h:1.05, spCost:1, spGain:0, eff:'detonate_sylvan', targetType:'enemy_single', desc:'148% ATK tầm xa (xuyên 20% giáp); kích nổ toàn bộ [Ấn Cổ Thụ] (+10% ATK ST chuẩn/tầng) · -1 SP' },
-      { id:'sylvan_3', name:'Canopy Volley',  vnName:'Mưa Tên Cổ Thụ',   type:'atk', dmgType:'ranged', dmgMult:1.20, delayAv:8, h:1.30, spCost:2, spGain:0, eff:'apply_sylvan_mark', targetType:'enemy_all', desc:'Tuyệt Kỹ AoE toàn địch: 120% ATK + đẩy +8 AV + gắn 1 [Ấn Cổ Thụ] cho tất cả · -2 SP' }
+      { id:'sylvan_1', name:'Verdant Shot',   vnName:'Tiễn Mầm Xanh',    type:'atk', dmgType:'ranged', dmgMult:1.00, tu:38, h:0.95, spCost:0, spGain:1, cd:0, eff:'apply_sylvan_mark', targetType:'enemy_single', targetRule:'front_first', desc:'100% ATK tầm xa + gắn 1 tầng [Ấn Cổ Thụ] (tối đa 1 tầng/địch · +4% ST) · 38 TU · +1 SP' },
+      { id:'sylvan_2', name:'Antler Piercer', vnName:'Mũi Tên Sừng Cổ',  type:'atk', dmgType:'ranged', dmgMult:1.42, bonusPen:18, tu:48, h:1.20, spCost:1, spGain:0, cd:0, eff:'detonate_sylvan', targetType:'enemy_single', targetRule:'front_first', desc:'142% ATK tầm xa (xuyên 18% giáp); nếu có [Ấn Cổ Thụ] kích nổ +18% ATK ST chuẩn (xóa Ấn) · 48 TU · -1 SP' },
+      { id:'sylvan_3', name:'Canopy Volley',  vnName:'Mưa Tên Cổ Thụ',   type:'atk', dmgType:'ranged', dmgMult:1.05, delayAv:6, tu:62, h:1.55, spCost:2, spGain:0, cd:2, eff:'apply_sylvan_mark', targetType:'enemy_all', targetRule:'enemy_all', desc:'Tuyệt Kỹ AoE toàn địch: 105% ATK + đẩy +6 AV + gắn 1 [Ấn Cổ Thụ] (tối đa 1/địch) · 62 TU · -2 SP · CD 2 lượt' }
     ]
   }
 ];
@@ -26336,19 +26827,71 @@ function getHeroAscendRecipe(curStar) {
   return { dupes: 12 + (s - 6) * 3, sameRole: 22 + (s - 6) * 5 };
 }
 
-function getHeroComputedStats(inst, def, starOverride = null) {
+function getHeroComputedStats(inst, def, starOverride = null, lvOverride = null) {
   const d = def || V2_HERO_DB.find(h => h.id === inst?.heroId) || V2_HERO_DB[0];
   const star = starOverride !== null ? Math.max(0, Number(starOverride)) : Math.max(0, Number(inst?.star || 0));
+  const maxLv = getHeroMaxLv(star);
+  const rawLv = lvOverride !== null ? Number(lvOverride) : Number(inst?.lv || 1);
+  const lv = Math.max(1, Math.min(maxLv, Math.floor(rawLv || 1)));
   const starMult = 1 + 0.35 * star;
+  const lvMult = Math.pow(1.01, lv - 1);
+  const comb = starMult * lvMult;
   return {
-    star, starMult, bonusPct: Math.round(star * 35),
-    hp: Math.round((d.baseHp || 80) * starMult),
+    star, lv, maxLv, starMult, lvMult, bonusPct: Math.round(star * 35),
+    hp: Math.round((d.baseHp || 80) * comb),
     sta: Math.round((d.sta || 62) * starMult),
-    atk: Math.round((d.baseAtk || 12) * starMult),
-    pdef: Math.round((d.pdef ?? 3) * starMult),
-    mdef: Math.round((d.mdef ?? 5) * starMult),
+    atk: Math.round((d.baseAtk || 12) * comb),
+    pdef: Math.round((d.pdef ?? 3) * comb),
+    mdef: Math.round((d.mdef ?? 5) * comb),
     spd: d.spd || 20, pen: d.pen || 0, critRate: d.critRate || 6, critDmg: d.critDmg || 150
   };
+}
+
+function hvLevelUpHero(uid, delta = 1) {
+  migrateV2System(G);
+  const inst = (G.heroBox || []).find(x => x.uid === uid);
+  const def = inst && V2_HERO_DB.find(d => d.id === inst.heroId);
+  if (!inst || !def) return;
+  inst.lv = Math.max(1, Math.floor(Number(inst.lv || 1)));
+  const maxLv = getHeroMaxLv(inst.star);
+  if (inst.lv >= maxLv) {
+    return toast(`⚠ [${def.name}] đã chạm trần Lv.${maxLv} (${inst.star || 0}★)! Hãy Nâng Sao để mở thêm +100 Lv!`, 'amber');
+  }
+  const devFree = (typeof isDevMode === 'function' && isDevMode());
+  let gained = 0, spent = 0;
+  for (let i = 0; i < delta; i++) {
+    if (inst.lv >= maxLv) break;
+    const cost = getHeroExpCost(inst.lv);
+    if (!devFree && Number(G.player?.expSeeds || 0) < cost) break;
+    if (!devFree) G.player.expSeeds = Math.max(0, Number(G.player.expSeeds || 0) - cost);
+    inst.lv += 1;
+    spent += cost;
+    gained += 1;
+  }
+  if (gained <= 0) {
+    const need = getHeroExpCost(inst.lv);
+    return toast(`Chưa đủ Hạt EXP! Cần ${formatCompactNum(need)} Hạt EXP (Đang có ${formatCompactNum(G.player?.expSeeds || 0)}).`, 'red');
+  }
+  if (typeof SFX !== 'undefined') SFX.play('victory');
+  saveToStorage();
+  if (typeof renderAll === 'function' && document.getElementById('ui-name')) renderAll();
+  toast(`⬆ [${def.name}] tăng +${gained} Lv → Lv.${inst.lv}/${maxLv}${devFree ? ' (DEV)' : ` (-${formatCompactNum(spent)} Hạt EXP)`}!`, 'green');
+  if (typeof document !== 'undefined' && document.getElementById('modal-body')) renderHeroVaultModal(document.getElementById('modal-body'));
+}
+
+function sweepTowerExpSeeds() {
+  ensureDailyState();
+  const best = Number(G.tower?.bestFloor || 0);
+  if (best <= 0) return toast('Hãy vượt ít nhất Tầng 1 Tháp Vết Nứt để mở Thu Hoạch hằng ngày!', 'amber');
+  if (G.daily.towerSweepDone) return toast('Bạn đã thu hoạch Hạt EXP Tháp Vết Nứt hôm nay rồi!', 'amber');
+  G.daily.towerSweepDone = true;
+  const refLv = Math.max(5, Math.round(8 + best * 3.5));
+  const reward = getExpSeedGain(refLv, Math.min(8, 2.5 + best * 0.15));
+  addExpSeeds(reward, 'Thu Hoạch Tháp Vết Nứt');
+  if (typeof SFX !== 'undefined') SFX.play('victory');
+  saveToStorage(); renderAll();
+  toast(`💠 Thu Hoạch Tháp (T.${best}): +${formatCompactNum(reward)} Hạt EXP!`, 'green');
+  if (activeModal === 'tower') renderTowerModal(document.getElementById('modal-body'));
 }
 
 function renderHeroStarsHtml(star) {
@@ -26374,32 +26917,37 @@ function hvOnDropSlot(ev, slotIdx) {
   ev.preventDefault();
   ev.currentTarget?.classList?.remove('ring-2', 'ring-amber-400');
   migrateV2System(G);
+  const f6 = ensureFormation6(G);
   let uid = hvState.dragUid, fromSlot = hvState.dragFromSlot;
   try {
     const parsed = JSON.parse(ev.dataTransfer.getData('text/plain') || '{}');
     if (parsed.uid) { uid = parsed.uid; fromSlot = parsed.fromSlot; }
   } catch (_) {}
-  if (!uid) return;
-  const inst = (G.heroBox || []).find(x => x.uid === uid);
-  if (!inst) return;
-  if (fromSlot !== null && fromSlot !== undefined && fromSlot >= 0 && fromSlot < 5) {
-    // Hoán đổi vị trí giữa 2 ô đội hình
-    const tmp = G.battleSquad[slotIdx];
-    G.battleSquad[slotIdx] = G.battleSquad[fromSlot];
-    G.battleSquad[fromSlot] = tmp;
-    toast('🔄 Đã đổi vị trí tướng trong đội hình!', 'green');
+  if (!uid || slotIdx < 0 || slotIdx > 5) return;
+  if (fromSlot !== null && fromSlot !== undefined && fromSlot >= 0 && fromSlot < 6) {
+    // Hoán đổi tự do cả Main ('player') lẫn Tướng giữa 6 ô lưới 3×2!
+    const tmp = f6[slotIdx];
+    f6[slotIdx] = f6[fromSlot];
+    f6[fromSlot] = tmp;
+    ensureFormation6(G);
+    toast(`🔄 Đã đổi vị trí sang [${FORMATION_SLOT_META[slotIdx].short}]!`, 'green');
   } else {
-    // Kiểm tra trùng heroId ở các ô khác
-    const dupIdx = G.battleSquad.findIndex((sv, i) => {
-      if (i === slotIdx || !sv) return false;
+    if (f6[slotIdx] === 'player') {
+      return toast('⚠ Ô này đang là Nhân Vật Chính! Hãy kéo Nhân Vật Chính sang ô khác trước hoặc đổi chỗ trực tiếp.', 'amber');
+    }
+    const inst = (G.heroBox || []).find(x => x.uid === uid);
+    if (!inst) return;
+    const dupIdx = f6.findIndex((sv, i) => {
+      if (i === slotIdx || !sv || sv === 'player') return false;
       const other = G.heroBox.find(x => x.uid === sv);
       return other && other.heroId === inst.heroId;
     });
     if (dupIdx >= 0) {
       return toast('⚠ Không thể lắp 2 bản sao cùng 1 tướng vào chung đội hình!', 'red');
     }
-    G.battleSquad[slotIdx] = uid;
-    toast(`✅ Đã lắp tướng vào Ô #${slotIdx + 1}!`, 'green');
+    f6[slotIdx] = uid;
+    ensureFormation6(G);
+    toast(`✅ Đã lắp tướng vào [${FORMATION_SLOT_META[slotIdx].short}]!`, 'green');
   }
   hvState.dragUid = null; hvState.dragFromSlot = null;
   saveToStorage(); renderAll();
@@ -26409,37 +26957,52 @@ function hvOnDropSlot(ev, slotIdx) {
 function hvOnDropVault(ev) {
   ev.preventDefault();
   const fromSlot = hvState.dragFromSlot;
-  if (fromSlot !== null && fromSlot !== undefined && fromSlot >= 0 && fromSlot < 5) {
-    G.battleSquad[fromSlot] = null;
-    toast(`Đã gỡ tướng khỏi Ô #${fromSlot + 1}.`, 'amber');
-    saveToStorage(); renderAll();
-    if (activeModal === 'hero_vault') renderHeroVaultModal(document.getElementById('modal-body'));
+  const f6 = ensureFormation6(G);
+  if (fromSlot !== null && fromSlot !== undefined && fromSlot >= 0 && fromSlot < 6) {
+    if (f6[fromSlot] === 'player') {
+      toast('⚠ Không thể gỡ Nhân Vật Chính khỏi đội hình (chỉ có thể kéo sang ô khác)!', 'amber');
+    } else {
+      f6[fromSlot] = null;
+      ensureFormation6(G);
+      toast(`Đã gỡ tướng khỏi [${FORMATION_SLOT_META[fromSlot].short}].`, 'amber');
+      saveToStorage(); renderAll();
+      if (activeModal === 'hero_vault') renderHeroVaultModal(document.getElementById('modal-body'));
+    }
   }
   hvState.dragUid = null; hvState.dragFromSlot = null;
 }
 
 function hvUnequipSlot(slotIdx) {
   migrateV2System(G);
-  G.battleSquad[slotIdx] = null;
+  const f6 = ensureFormation6(G);
+  if (f6[slotIdx] === 'player') return toast('Không thể gỡ Nhân Vật Chính!', 'amber');
+  f6[slotIdx] = null;
+  ensureFormation6(G);
   saveToStorage(); renderAll();
   if (activeModal === 'hero_vault') renderHeroVaultModal(document.getElementById('modal-body'));
 }
 
 function hvQuickEquip(uid) {
   migrateV2System(G);
+  const f6 = ensureFormation6(G);
   const inst = G.heroBox.find(x => x.uid === uid);
   if (!inst) return;
-  if (G.battleSquad.includes(uid)) return toast('Tướng này đã ở trong đội hình!', 'amber');
-  const dup = G.battleSquad.some(sv => {
+  if (f6.includes(uid)) return toast('Tướng này đã ở trong đội hình!', 'amber');
+  const dup = f6.some(sv => {
+    if (!sv || sv === 'player') return false;
     const o = G.heroBox.find(x => x.uid === sv);
     return o && o.heroId === inst.heroId;
   });
   if (dup) return toast('⚠ Đã có bản sao cùng tướng này trong đội hình!', 'red');
-  const emptyIdx = G.battleSquad.findIndex(v => !v);
-  if (emptyIdx < 0) return toast('Đội hình đã đủ 5 ô! Hãy kéo thả để thay thế hoặc gỡ bớt.', 'amber');
-  G.battleSquad[emptyIdx] = uid;
+  const def = V2_HERO_DB.find(d => d.id === inst.heroId);
+  const prefOrder = def && (def.role === 'tank' || def.role === 'fighter') ? [0,1,2,3,4,5]
+    : (def && (def.role === 'archer' || def.role === 'mage' || def.role === 'support') ? [4,5,2,3,0,1] : [2,3,0,1,4,5]);
+  const emptyIdx = prefOrder.find(i => !f6[i]);
+  if (emptyIdx === undefined) return toast('Đội hình 3×2 đã đủ 6 vị trí! Hãy kéo thả để thay thế hoặc gỡ bớt.', 'amber');
+  f6[emptyIdx] = uid;
+  ensureFormation6(G);
   saveToStorage(); renderAll();
-  toast(`✅ Đã lắp vào Ô #${emptyIdx + 1}!`, 'green');
+  toast(`✅ Đã lắp vào [${FORMATION_SLOT_META[emptyIdx].short}]!`, 'green');
   if (activeModal === 'hero_vault') renderHeroVaultModal(document.getElementById('modal-body'));
 }
 
@@ -26503,37 +27066,60 @@ function renderHeroVaultModal(el) {
   const selInst = hvState.selectedUid ? G.heroBox.find(x => x.uid === hvState.selectedUid) : null;
   const selDef = selInst ? V2_HERO_DB.find(d => d.id === selInst.heroId) : null;
 
-  // VÙNG ĐỘI HÌNH XUẤT TRẬN (1 Main + 5 Ô Kéo-Thả)
+  // VÙNG ĐỘI HÌNH LƯỚI 3 HÀNG × 2 LÀN (Tự do kéo thả Main + 5 Tướng vào 6 ô Tiền / Trung / Hậu)
+  const f6 = ensureFormation6(G);
+  const mainStatInfo = getMainStatLvInfo(G);
+  const renderFormationCell = (idx) => {
+    const meta = FORMATION_SLOT_META[idx];
+    const sv = f6[idx];
+    const isPlayer = sv === 'player';
+    const inst = (!isPlayer && sv) ? G.heroBox.find(x => x.uid === sv) : null;
+    const def = inst ? V2_HERO_DB.find(d => d.id === inst.heroId) : null;
+    const borderCls = isPlayer ? 'border-amber-400 bg-amber-950/35 cursor-grab' : (def ? 'border-cyan-400/60 bg-[#0d101c] cursor-grab' : 'border-dashed border-slate-600 bg-[#0b0e18]');
+    return `
+      <div ondragover="event.preventDefault();this.classList.add('ring-2','ring-amber-400')"
+           ondragleave="this.classList.remove('ring-2','ring-amber-400')"
+           ondrop="hvOnDropSlot(event,${idx})"
+           ${isPlayer ? `draggable="true" ondragstart="hvOnDragStart(event,'player',${idx})"` : (inst ? `draggable="true" ondragstart="hvOnDragStart(event,'${inst.uid}',${idx})"` : '')}
+           class="relative p-2 rounded-lg border-2 ${borderCls} text-center min-h-[88px] flex flex-col items-center justify-center transition">
+        <div class="text-[9px] font-mono text-slate-400">${meta.short}</div>
+        ${isPlayer ? `
+          <div class="text-[10px] font-bold text-amber-300 mt-0.5">👑 CHỦ NHÂN</div>
+          <div class="text-xs font-bold text-amber-100 truncate w-full">${esc(G.player?.name || 'Main')}</div>
+          <div class="text-[9.5px] text-amber-300/80">Kéo đổi vị trí</div>
+        ` : (def ? `
+          <button onclick="hvUnequipSlot(${idx})" title="Gỡ khỏi đội" class="absolute top-1 right-1 w-4 h-4 rounded bg-rose-900/90 text-rose-200 text-[10px] leading-none">×</button>
+          ${renderV2HeroSVG(def, 38)}
+          <div class="text-[11px] font-bold text-amber-100 truncate w-full">${esc(def.name)} <span class="text-[9.5px] text-cyan-300">Lv.${inst.lv || 1}</span></div>
+          <div>${renderHeroStarsHtml(inst.star)}</div>
+        ` : '<div class="text-[10px] text-slate-500 mt-1">Thả vào ô</div>')}
+      </div>`;
+  };
   const squadHtml = `
     <div class="panel rounded-xl p-3 space-y-2 border border-amber-500/35">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs font-bold text-amber-200 uppercase">⚔ Đội Hình Xuất Trận (Kéo-Thả Tướng Vào Ô #1–#5 · Cộng hưởng: +${getSquadSynergyInfo().bonusPct}%)</div>
-        <button onclick="openModal('hero_gacha_v2')" class="px-2.5 py-1 rounded btn-primary text-[11px] font-bold">🎴 Triệu Hồi Thêm</button>
-      </div>
-      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-        <div class="p-2 rounded-lg bg-amber-950/35 border-2 border-amber-400/70 text-center flex flex-col items-center justify-center">
-          <div class="text-[9.5px] font-mono text-amber-300 font-bold">CHỦ NHÂN</div>
-          <div class="text-xs font-bold text-amber-100 truncate w-full mt-1">${esc(G.player?.name || 'Main')}</div>
-          <div class="text-[10px] text-slate-400">Cố định</div>
+        <div class="text-xs font-bold text-amber-200 uppercase">⚔ Đội Hình 3 Hàng × 2 Làn (Tự động đánh Tiền → Trung → Hậu · Cộng hưởng: +${getSquadSynergyInfo().bonusPct}%)</div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-cyan-950/70 border border-cyan-400/50 text-[10.5px] font-mono text-cyan-200" title="Lv Stat Main = floor(Tổng Lv Top 6 Tướng / 6 × 1.1)">✦ Main Lv Stat: <strong>${mainStatInfo.lvStat}</strong> · 💠 ${formatCompactNum(G.player?.expSeeds || 0)} Hạt EXP</span>
+          <button onclick="openModal('hero_gacha_v2')" class="px-2.5 py-1 rounded btn-primary text-[11px] font-bold">🎴 Triệu Hồi Thêm</button>
         </div>
-        ${G.battleSquad.map((sv, idx) => {
-          const inst = sv ? G.heroBox.find(x => x.uid === sv) : null;
-          const def = inst ? V2_HERO_DB.find(d => d.id === inst.heroId) : null;
-          return `
-            <div ondragover="event.preventDefault();this.classList.add('ring-2','ring-amber-400')"
-                 ondragleave="this.classList.remove('ring-2','ring-amber-400')"
-                 ondrop="hvOnDropSlot(event,${idx})"
-                 ${inst ? `draggable="true" ondragstart="hvOnDragStart(event,'${inst.uid}',${idx})"` : ''}
-                 class="relative p-2 rounded-lg bg-[#0d101c] border-2 ${def ? 'border-cyan-400/60 cursor-grab' : 'border-dashed border-slate-600'} text-center min-h-[96px] flex flex-col items-center justify-center transition">
-              <div class="text-[9.5px] font-mono text-slate-400">Ô #${idx + 1}</div>
-              ${def ? `
-                <button onclick="hvUnequipSlot(${idx})" title="Gỡ khỏi đội" class="absolute top-1 right-1 w-4 h-4 rounded bg-rose-900/90 text-rose-200 text-[10px] leading-none">×</button>
-                ${renderV2HeroSVG(def, 44)}
-                <div class="text-[11px] font-bold text-amber-100 truncate w-full">${esc(def.name)}</div>
-                <div>${renderHeroStarsHtml(inst.star)}</div>
-              ` : '<div class="text-[10px] text-slate-500 mt-1">Thả tướng vào đây</div>'}
-            </div>`;
-        }).join('')}
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="space-y-1.5 p-2 rounded-lg bg-indigo-950/20 border border-indigo-500/30">
+          <div class="text-[10px] font-mono font-bold text-indigo-300 text-center">🏹 HÀNG 3 · HẬU TUYẾN</div>
+          ${renderFormationCell(4)}
+          ${renderFormationCell(5)}
+        </div>
+        <div class="space-y-1.5 p-2 rounded-lg bg-amber-950/20 border border-amber-500/30">
+          <div class="text-[10px] font-mono font-bold text-amber-300 text-center">⚔ HÀNG 2 · TRUNG TUYẾN</div>
+          ${renderFormationCell(2)}
+          ${renderFormationCell(3)}
+        </div>
+        <div class="space-y-1.5 p-2 rounded-lg bg-emerald-950/25 border border-emerald-500/40">
+          <div class="text-[10px] font-mono font-bold text-emerald-300 text-center">🛡 HÀNG 1 · TIỀN TUYẾN</div>
+          ${renderFormationCell(0)}
+          ${renderFormationCell(1)}
+        </div>
       </div>
     </div>`;
 
@@ -26560,6 +27146,7 @@ function renderHeroVaultModal(el) {
             <div class="space-y-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <strong class="text-base text-amber-100">${esc(selDef.name)}</strong>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-950/70 border border-cyan-400/60 text-cyan-200">Lv.${st.lv}/${st.maxLv}</span>
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${selDef.rarity==='S'?'bg-amber-600/35 border border-amber-400 text-amber-200':'bg-sky-900/50 border border-sky-400/50 text-sky-200'}">RANK ${selDef.rarity}</span>
                 <span class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-slate-300">${roleLabel[selDef.role] || selDef.role}</span>
               </div>
@@ -26570,6 +27157,13 @@ function renderHeroVaultModal(el) {
                 <span class="px-2 py-0.5 rounded bg-black/40 text-sky-300">STA: ${st.sta}</span>
                 <span class="px-2 py-0.5 rounded bg-black/40 text-slate-200">PDEF/MDEF: ${st.pdef}/${st.mdef}</span>
                 <span class="px-2 py-0.5 rounded bg-black/40 text-amber-300">SPD: ${st.spd} · Crit ${st.critRate}%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1.5 text-[11px] font-mono">
+                <span class="text-cyan-300">💠 Nâng Lv (+1% Stat/Lv · Cần ${formatCompactNum(getHeroExpCost(st.lv))} Hạt):</span>
+                <button onclick="hvLevelUpHero('${selInst.uid}',1)" class="px-2 py-0.5 rounded bg-cyan-800/70 hover:bg-cyan-700 border border-cyan-400/60 text-cyan-100 font-bold" ${st.lv >= st.maxLv ? 'disabled' : ''}>+1 Lv</button>
+                <button onclick="hvLevelUpHero('${selInst.uid}',5)" class="px-2 py-0.5 rounded bg-cyan-800/70 hover:bg-cyan-700 border border-cyan-400/60 text-cyan-100 font-bold" ${st.lv >= st.maxLv ? 'disabled' : ''}>+5 Lv</button>
+                <button onclick="hvLevelUpHero('${selInst.uid}',10)" class="px-2 py-0.5 rounded bg-cyan-700/80 hover:bg-cyan-600 border border-cyan-300/70 text-white font-bold" ${st.lv >= st.maxLv ? 'disabled' : ''}>+10 Lv</button>
+                ${st.lv >= st.maxLv ? `<span class="text-amber-300">🔒 Chạm trần ${st.star}★ — Nâng Sao để mở +100 Lv!</span>` : ''}
               </div>
             </div>
           </div>
@@ -27766,6 +28360,9 @@ const ECONOMY_CONFIG = {
 
 function renderCurrencyIcon(type, size = 16) {
   const s = size;
+  if (type === 'exp_seed') {
+    return `<svg width="${s}" height="${s}" viewBox="0 0 12 12" shape-rendering="crispEdges" class="inline-block align-middle shrink-0"><rect x="5" y="1" width="2" height="1" fill="#ecfeff"/><rect x="4" y="2" width="4" height="2" fill="#67e8f9"/><rect x="3" y="4" width="6" height="4" fill="#06b6d4"/><rect x="4" y="8" width="4" height="2" fill="#0891b2"/><rect x="5" y="10" width="2" height="1" fill="#164e63"/><rect x="4" y="3" width="2" height="3" fill="#ffffff"/></svg>`;
+  }
   if (type === 'ruby') {
     return `<svg width="${s}" height="${s}" viewBox="0 0 12 12" shape-rendering="crispEdges" class="inline-block align-middle shrink-0"><rect x="3" y="1" width="6" height="2" fill="#fda4af"/><rect x="2" y="3" width="8" height="3" fill="#f43f5e"/><rect x="3" y="6" width="6" height="2" fill="#e11d48"/><rect x="4" y="8" width="4" height="2" fill="#9f1239"/><rect x="5" y="10" width="2" height="1" fill="#881337"/><rect x="4" y="2" width="2" height="2" fill="#fff1f2"/></svg>`;
   }
@@ -27779,44 +28376,93 @@ function renderCurrencyIcon(type, size = 16) {
   return `<svg width="${s}" height="${s}" viewBox="0 0 12 12" shape-rendering="crispEdges" class="inline-block align-middle shrink-0"><rect x="3" y="1" width="6" height="1" fill="#94a3b8"/><rect x="2" y="2" width="8" height="8" fill="#cbd5e1"/><rect x="3" y="10" width="6" height="1" fill="#64748b"/><rect x="3" y="3" width="6" height="6" fill="#e2e8f0"/><rect x="4" y="3" width="2" height="2" fill="#ffffff"/><rect x="5" y="5" width="2" height="3" fill="#94a3b8"/></svg>`;
 }
 
-function renderEconItemPixelIcon(kind, size = 28) {
-  const palettes = {
-    bread:    ['#d97706','#fbbf24','#78350f'],
-    water:    ['#0284c7','#7dd3fc','#0c4a6e'],
-    meat:     ['#b91c1c','#fca5a5','#450a0a'],
-    hp_pot:   ['#e11d48','#fda4af','#881337'],
-    sta_pot:  ['#0ea5e9','#bae6fd','#0c4a6e'],
-    torch:    ['#f97316','#fde047','#7c2d12'],
-    bag:      ['#92400e','#f59e0b','#451a03'],
-    mat:      ['#64748b','#cbd5e1','#334155'],
-    sword:    ['#94a3b8','#f8fafc','#475569'],
-    dagger:   ['#cbd5e1','#f1f5f9','#334155'],
-    shield:   ['#92400e','#d97706','#451a03'],
-    armor:    ['#78350f','#b45309','#451a03'],
-    helm:     ['#64748b','#e2e8f0','#1e293b'],
-    pick:     ['#475569','#94a3b8','#78350f'],
-    axe:      ['#64748b','#cbd5e1','#7c2d12'],
-    stone:    ['#38bdf8','#bae6fd','#0369a1'],
-    ticket:   ['#f43f5e','#fde047','#881337'],
-    chest:    ['#d97706','#fef08a','#78350f'],
-    map:      ['#ca8a04','#fef9c3','#713f12'],
-    charm:    ['#10b981','#a7f3d0','#064e3b'],
-    cosmetic: ['#38bdf8','#e0f2fe','#1e1b4b']
+function renderEconItemPixelIcon(kind, size = 32) {
+  // Icon Pixel Art 16×16 riêng biệt cho TỪNG vật phẩm (PHẦN 5 — không tái sử dụng ô vuông màu)
+  const wrap = (inner) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated" class="shrink-0 bg-[#0b0e18] border border-amber-500/30 rounded p-0.5">${inner}</svg>`;
+  const icons = {
+    // 1. Bánh mì: ổ bánh vàng nâu có 3 rãnh khứa chéo
+    bread: '<rect x="2" y="6" width="12" height="6" fill="#78350f"/><rect x="3" y="5" width="10" height="6" fill="#b45309"/><rect x="4" y="4" width="8" height="5" fill="#d97706"/><rect x="5" y="5" width="6" height="2" fill="#fbbf24"/><rect x="4" y="5" width="1" height="2" fill="#78350f"/><rect x="5" y="7" width="1" height="1" fill="#78350f"/><rect x="7" y="5" width="1" height="2" fill="#78350f"/><rect x="8" y="7" width="1" height="1" fill="#78350f"/><rect x="10" y="5" width="1" height="2" fill="#78350f"/><rect x="11" y="7" width="1" height="1" fill="#78350f"/><rect x="3" y="11" width="10" height="1" fill="#451a03"/>',
+    // 2. Nước sạch: bình thủy tinh thấy mực nước xanh lam và nút gỗ
+    water: '<rect x="6" y="1" width="4" height="2" fill="#92400e"/><rect x="6" y="3" width="4" height="2" fill="#cbd5e1"/><rect x="4" y="5" width="8" height="9" fill="#475569"/><rect x="5" y="6" width="6" height="7" fill="#0c4a6e"/><rect x="5" y="8" width="6" height="5" fill="#0284c7"/><rect x="5" y="8" width="6" height="1" fill="#7dd3fc"/><rect x="6" y="6" width="1" height="5" fill="#e0f2fe"/><rect x="4" y="14" width="8" height="1" fill="#1e293b"/>',
+    // 3. Thịt khô: miếng thịt hun khói đỏ nâu có vân mỡ & dây buộc
+    meat: '<rect x="3" y="4" width="10" height="8" fill="#450a0a"/><rect x="4" y="5" width="8" height="6" fill="#991b1b"/><rect x="5" y="6" width="6" height="4" fill="#b91c1c"/><rect x="5" y="7" width="2" height="1" fill="#fecaca"/><rect x="8" y="8" width="3" height="1" fill="#fca5a5"/><rect x="7" y="3" width="2" height="10" fill="#d6b370"/><rect x="6" y="2" width="4" height="1" fill="#a16207"/>',
+    // 4. Thuốc hồi máu nhỏ: lọ tròn cổ hẹp dung dịch đỏ tươi, nút bần, đốm phản sáng
+    hp_pot: '<rect x="6" y="1" width="4" height="2" fill="#a16207"/><rect x="6" y="3" width="4" height="2" fill="#94a3b8"/><rect x="4" y="5" width="8" height="2" fill="#475569"/><rect x="3" y="7" width="10" height="6" fill="#881337"/><rect x="4" y="7" width="8" height="5" fill="#e11d48"/><rect x="5" y="8" width="6" height="3" fill="#f43f5e"/><rect x="5" y="7" width="2" height="2" fill="#fff1f2"/><rect x="4" y="13" width="8" height="1" fill="#4c0519"/>',
+    // 5. Thuốc hồi năng lượng: lọ góc cạnh dung dịch xanh lam phát sáng
+    sta_pot: '<rect x="6" y="1" width="4" height="2" fill="#78350f"/><rect x="6" y="3" width="4" height="2" fill="#cbd5e1"/><rect x="4" y="5" width="8" height="9" fill="#0c4a6e"/><rect x="3" y="7" width="10" height="5" fill="#0369a1"/><rect x="5" y="6" width="6" height="7" fill="#0ea5e9"/><rect x="6" y="7" width="4" height="4" fill="#38bdf8"/><rect x="6" y="7" width="2" height="2" fill="#e0f2fe"/><rect x="5" y="14" width="6" height="1" fill="#082f49"/>',
+    // 6. Đuốc: cán gỗ quấn vải tẩm dầu & ngọn lửa cam-vàng nhiều lớp
+    torch: '<rect x="7" y="2" width="2" height="2" fill="#fef08a"/><rect x="6" y="3" width="4" height="3" fill="#facc15"/><rect x="5" y="4" width="6" height="3" fill="#f97316"/><rect x="6" y="6" width="4" height="2" fill="#dc2626"/><rect x="6" y="8" width="4" height="2" fill="#78350f"/><rect x="7" y="10" width="2" height="5" fill="#92400e"/><rect x="6" y="10" width="1" height="4" fill="#451a03"/>',
+    // 7. Túi đựng đồ nhỏ: túi da nâu phồng có nắp gập, khóa đồng vàng & quai đeo
+    bag: '<rect x="5" y="2" width="6" height="2" fill="#78350f"/><rect x="4" y="3" width="2" height="3" fill="#92400e"/><rect x="10" y="3" width="2" height="3" fill="#92400e"/><rect x="3" y="5" width="10" height="9" fill="#451a03"/><rect x="4" y="6" width="8" height="7" fill="#92400e"/><rect x="3" y="5" width="10" height="4" fill="#b45309"/><rect x="7" y="8" width="2" height="2" fill="#fbbf24"/><rect x="4" y="12" width="8" height="1" fill="#78350f"/>',
+    // 8. Gỗ thông cơ bản: bó 3 khúc gỗ thấy rõ vân tròn mặt cắt
+    wood: '<rect x="2" y="8" width="11" height="4" fill="#78350f"/><rect x="3" y="5" width="10" height="4" fill="#92400e"/><rect x="5" y="3" width="9" height="3" fill="#b45309"/><rect x="2" y="8" width="3" height="4" fill="#fde68a"/><rect x="3" y="9" width="1" height="2" fill="#92400e"/><rect x="4" y="5" width="3" height="3" fill="#fef3c7"/><rect x="5" y="6" width="1" height="1" fill="#78350f"/><rect x="8" y="4" width="1" height="9" fill="#d97706"/>',
+    // 9. Thảo dược hoang nguyên: bó lá xanh ngọc buộc dây có nụ hoa nhỏ
+    herb: '<rect x="7" y="10" width="2" height="4" fill="#15803d"/><rect x="6" y="11" width="4" height="1" fill="#d97706"/><rect x="4" y="5" width="4" height="5" fill="#16a34a"/><rect x="8" y="4" width="4" height="6" fill="#10b981"/><rect x="6" y="3" width="4" height="6" fill="#34d399"/><rect x="5" y="4" width="2" height="2" fill="#fef08a"/><rect x="10" y="3" width="2" height="2" fill="#f472b6"/>',
+    // 10. Quặng sắt thô: khối đá xám đen thô ráp có các mạch quặng bạc ánh kim
+    iron_ore: '<rect x="3" y="5" width="10" height="8" fill="#1e293b"/><rect x="4" y="4" width="8" height="8" fill="#334155"/><rect x="5" y="5" width="6" height="6" fill="#475569"/><rect x="5" y="6" width="2" height="2" fill="#e2e8f0"/><rect x="9" y="8" width="2" height="2" fill="#cbd5e1"/><rect x="6" y="10" width="2" height="1" fill="#f8fafc"/><rect x="8" y="5" width="1" height="1" fill="#ffffff"/>',
+    // Các vật phẩm khác (than, cần câu, mồi, vũ khí, giáp, vé, rương...)
+    coal: '<rect x="3" y="6" width="10" height="7" fill="#0f172a"/><rect x="4" y="5" width="8" height="6" fill="#1e293b"/><rect x="5" y="6" width="3" height="2" fill="#475569"/><rect x="9" y="9" width="2" height="2" fill="#f97316"/>',
+    bamboo: '<rect x="7" y="1" width="2" height="14" fill="#16a34a"/><rect x="6" y="5" width="4" height="1" fill="#86efac"/><rect x="6" y="10" width="4" height="1" fill="#86efac"/><rect x="9" y="3" width="3" height="2" fill="#4ade80"/>',
+    fline: '<rect x="4" y="4" width="8" height="8" fill="#475569"/><rect x="5" y="5" width="6" height="6" fill="#e2e8f0"/><rect x="7" y="7" width="2" height="2" fill="#0f172a"/><rect x="11" y="9" width="3" height="1" fill="#cbd5e1"/>',
+    fhook: '<rect x="9" y="2" width="2" height="8" fill="#cbd5e1"/><rect x="6" y="10" width="5" height="2" fill="#94a3b8"/><rect x="5" y="8" width="2" height="3" fill="#e2e8f0"/><rect x="4" y="7" width="2" height="1" fill="#ffffff"/>',
+    bobber: '<rect x="7" y="1" width="2" height="3" fill="#f8fafc"/><rect x="5" y="4" width="6" height="4" fill="#ef4444"/><rect x="5" y="8" width="6" height="4" fill="#f8fafc"/><rect x="7" y="12" width="2" height="3" fill="#94a3b8"/>',
+    bait: '<rect x="4" y="5" width="8" height="6" fill="#7c2d12"/><rect x="5" y="6" width="6" height="4" fill="#fb7185"/><rect x="6" y="7" width="4" height="2" fill="#fda4af"/>',
+    sword: '<rect x="11" y="2" width="2" height="2" fill="#f8fafc"/><rect x="9" y="4" width="2" height="2" fill="#e2e8f0"/><rect x="7" y="6" width="2" height="2" fill="#cbd5e1"/><rect x="5" y="8" width="2" height="2" fill="#94a3b8"/><rect x="4" y="8" width="5" height="2" fill="#d97706"/><rect x="3" y="11" width="2" height="2" fill="#78350f"/>',
+    dagger: '<rect x="10" y="3" width="2" height="3" fill="#f8fafc"/><rect x="8" y="6" width="2" height="2" fill="#cbd5e1"/><rect x="6" y="8" width="3" height="2" fill="#fbbf24"/><rect x="4" y="10" width="2" height="3" fill="#78350f"/>',
+    shield: '<rect x="3" y="2" width="10" height="8" fill="#78350f"/><rect x="4" y="3" width="8" height="6" fill="#b45309"/><rect x="5" y="10" width="6" height="3" fill="#78350f"/><rect x="7" y="4" width="2" height="6" fill="#cbd5e1"/><rect x="5" y="6" width="6" height="2" fill="#cbd5e1"/>',
+    armor: '<rect x="3" y="3" width="10" height="10" fill="#78350f"/><rect x="5" y="4" width="6" height="8" fill="#b45309"/><rect x="6" y="3" width="4" height="2" fill="#0b0e18"/><rect x="6" y="8" width="4" height="1" fill="#fbbf24"/>',
+    helm: '<rect x="4" y="3" width="8" height="9" fill="#475569"/><rect x="5" y="4" width="6" height="4" fill="#94a3b8"/><rect x="5" y="8" width="6" height="2" fill="#0f172a"/><rect x="7" y="7" width="2" height="4" fill="#cbd5e1"/>',
+    pick: '<rect x="3" y="3" width="10" height="2" fill="#94a3b8"/><rect x="2" y="5" width="2" height="2" fill="#cbd5e1"/><rect x="12" y="5" width="2" height="2" fill="#cbd5e1"/><rect x="7" y="5" width="2" height="9" fill="#92400e"/>',
+    axe: '<rect x="7" y="2" width="2" height="12" fill="#78350f"/><rect x="9" y="3" width="4" height="5" fill="#94a3b8"/><rect x="12" y="4" width="1" height="3" fill="#f8fafc"/>',
+    stone: '<rect x="4" y="4" width="8" height="8" fill="#0369a1"/><rect x="5" y="5" width="6" height="6" fill="#38bdf8"/><rect x="6" y="5" width="2" height="2" fill="#e0f2fe"/>',
+    ticket: '<rect x="2" y="4" width="12" height="8" fill="#be123c"/><rect x="3" y="5" width="10" height="6" fill="#f43f5e"/><rect x="5" y="6" width="6" height="4" fill="#fde047"/>',
+    chest: '<rect x="2" y="5" width="12" height="8" fill="#78350f"/><rect x="3" y="6" width="10" height="6" fill="#b45309"/><rect x="2" y="8" width="12" height="1" fill="#fbbf24"/><rect x="7" y="7" width="2" height="3" fill="#fef08a"/>',
+    map: '<rect x="2" y="3" width="12" height="10" fill="#a16207"/><rect x="3" y="4" width="10" height="8" fill="#fef3c7"/><rect x="5" y="6" width="2" height="2" fill="#dc2626"/><rect x="8" y="8" width="3" height="1" fill="#78350f"/>',
+    charm: '<rect x="5" y="2" width="6" height="12" fill="#065f46"/><rect x="6" y="3" width="4" height="10" fill="#10b981"/><rect x="7" y="5" width="2" height="4" fill="#a7f3d0"/>',
+    cosmetic: '<rect x="4" y="3" width="8" height="10" fill="#0369a1"/><rect x="5" y="4" width="6" height="8" fill="#38bdf8"/><rect x="6" y="5" width="4" height="3" fill="#e0f2fe"/>',
+    mat: '<rect x="3" y="5" width="10" height="7" fill="#475569"/><rect x="4" y="4" width="8" height="6" fill="#94a3b8"/><rect x="6" y="5" width="3" height="2" fill="#e2e8f0"/>'
   };
-  const [c1, c2, c3] = palettes[kind] || palettes.mat;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 12 12" shape-rendering="crispEdges" class="shrink-0 bg-[#0a0d16] border border-white/15 p-0.5"><rect x="2" y="2" width="8" height="8" fill="${c3}"/><rect x="3" y="3" width="6" height="6" fill="${c1}"/><rect x="4" y="3" width="3" height="2" fill="${c2}"/><rect x="3" y="8" width="6" height="1" fill="${c3}"/></svg>`;
+  return wrap(icons[kind] || icons.mat);
 }
 
 function renderShopNpcPixelSVG(shopId) {
-  const npcThemes = {
-    general:       { hood:'#92400e', robe:'#78350f', eye:'#fbbf24', badge:'BẠC' },
-    forge:         { hood:'#475569', robe:'#7c2d12', eye:'#fb923c', badge:'RÈN' },
-    mystery:       { hood:'#881337', robe:'#4c0519', eye:'#fb7185', badge:'RUBY' },
-    reincarnation: { hood:'#065f46', robe:'#022c22', eye:'#34d399', badge:'NLB' },
-    diamond:       { hood:'#0369a1', robe:'#0c4a6e', eye:'#38bdf8', badge:'KC' }
+  // Chân dung Chủ Tiệm Pixel Art 24×24 sắc nét: mũ/khăn thương nhân, khuôn mặt, râu, tạp dề da + túi tiền, quầy gỗ ấm áp (PHẦN 5)
+  const themes = {
+    general:       { bg1:'#2c1a0e', bg2:'#452613', hat:'#92400e', hatTrim:'#fbbf24', skin:'#fdba74', skinSh:'#ea580c', beard:'#451a03', shirt:'#b45309', apron:'#5c2d0c', pouch:'#facc15', eye:'#1e1b4b' },
+    forge:         { bg1:'#1c1212', bg2:'#3b1810', hat:'#334155', hatTrim:'#f97316', skin:'#fed7aa', skinSh:'#c2410c', beard:'#1e293b', shirt:'#7c2d12', apron:'#27272a', pouch:'#fb923c', eye:'#0f172a' },
+    mystery:       { bg1:'#1e0a16', bg2:'#3b0a22', hat:'#881337', hatTrim:'#fb7185', skin:'#fde68a', skinSh:'#d97706', beard:'#4c0519', shirt:'#4c0519', apron:'#1e1b4b', pouch:'#f43f5e', eye:'#fb7185' },
+    reincarnation: { bg1:'#062018', bg2:'#0c3b2c', hat:'#065f46', hatTrim:'#34d399', skin:'#d1fae5', skinSh:'#6ee7b7', beard:'#022c22', shirt:'#047857', apron:'#022c22', pouch:'#10b981', eye:'#34d399' },
+    diamond:       { bg1:'#081c30', bg2:'#0c3559', hat:'#0369a1', hatTrim:'#7dd3fc', skin:'#fed7aa', skinSh:'#fb923c', beard:'#e2e8f0', shirt:'#0284c7', apron:'#0c4a6e', pouch:'#38bdf8', eye:'#e0f2fe' }
   };
-  const t = npcThemes[shopId] || npcThemes.general;
-  return `<svg width="56" height="56" viewBox="0 0 16 16" shape-rendering="crispEdges" class="shrink-0 bg-[#090c14] border-2 border-amber-500/45"><rect x="4" y="2" width="8" height="4" fill="${t.hood}"/><rect x="3" y="4" width="10" height="3" fill="${t.hood}"/><rect x="5" y="5" width="6" height="4" fill="#fed7aa"/><rect x="6" y="6" width="1" height="1" fill="${t.eye}"/><rect x="9" y="6" width="1" height="1" fill="${t.eye}"/><rect x="4" y="9" width="8" height="6" fill="${t.robe}"/><rect x="6" y="10" width="4" height="5" fill="${t.hood}"/></svg>`;
+  const t = themes[shopId] || themes.general;
+  return `<svg width="68" height="68" viewBox="0 0 24 24" shape-rendering="crispEdges" style="image-rendering:pixelated" class="shrink-0 rounded-lg border-2 border-amber-500/60 shadow-lg">
+    <!-- Nền tiệm ấm áp & kệ gỗ -->
+    <rect x="0" y="0" width="24" height="24" fill="${t.bg1}"/>
+    <rect x="0" y="3" width="24" height="2" fill="${t.bg2}"/>
+    <rect x="2" y="1" width="2" height="2" fill="#e11d48"/><rect x="5" y="1" width="2" height="2" fill="#0ea5e9"/>
+    <rect x="18" y="1" width="3" height="2" fill="#d97706"/>
+    <!-- Mũ / khăn thương nhân -->
+    <rect x="7" y="2" width="10" height="3" fill="${t.hat}"/>
+    <rect x="6" y="4" width="12" height="2" fill="${t.hat}"/>
+    <rect x="6" y="5" width="12" height="1" fill="${t.hatTrim}"/>
+    <!-- Khuôn mặt, mắt, má hồng & râu -->
+    <rect x="7" y="6" width="10" height="6" fill="${t.skin}"/>
+    <rect x="6" y="8" width="1" height="2" fill="${t.skinSh}"/><rect x="17" y="8" width="1" height="2" fill="${t.skinSh}"/>
+    <rect x="9" y="8" width="1" height="2" fill="${t.eye}"/><rect x="14" y="8" width="1" height="2" fill="${t.eye}"/>
+    <rect x="8" y="10" width="1" height="1" fill="#fb7185"/><rect x="15" y="10" width="1" height="1" fill="#fb7185"/>
+    <rect x="8" y="11" width="8" height="2" fill="${t.beard}"/>
+    <rect x="9" y="13" width="6" height="1" fill="${t.beard}"/>
+    <rect x="11" y="11" width="2" height="1" fill="#fff7ed"/>
+    <!-- Vai áo & tạp dề da có túi tiền vàng -->
+    <rect x="4" y="14" width="16" height="6" fill="${t.shirt}"/>
+    <rect x="7" y="14" width="10" height="6" fill="${t.apron}"/>
+    <rect x="7" y="14" width="1" height="6" fill="${t.hatTrim}"/><rect x="16" y="14" width="1" height="6" fill="${t.hatTrim}"/>
+    <rect x="13" y="16" width="3" height="3" fill="${t.pouch}"/><rect x="14" y="15" width="1" height="1" fill="#fef08a"/>
+    <!-- Quầy gỗ trước mặt -->
+    <rect x="0" y="20" width="24" height="4" fill="#78350f"/>
+    <rect x="0" y="20" width="24" height="1" fill="#b45309"/>
+    <rect x="3" y="21" width="4" height="2" fill="#92400e"/><rect x="17" y="21" width="4" height="2" fill="#92400e"/>
+  </svg>`;
 }
 
 const ECONOMY_SHOPS = {
@@ -27831,17 +28477,17 @@ const ECONOMY_SHOPS = {
       { id:'gen_sta_s',   name:'Thuốc hồi năng lượng',      price:120, icon:'sta_pot', wt:0.4, kind:'cons',   cid:'sta_potion',  desc:'Hồi ngay +40 STA & +20 Thể lực nghề.' },
       { id:'gen_torch',   name:'Đuốc',                      price:30,  icon:'torch',   wt:0.6, kind:'cons',   cid:'torch',       desc:'Soi sáng ban đêm, giảm nguy cơ bị phục kích.' },
       { id:'gen_bag',     name:'Túi đựng đồ nhỏ',           price:300, icon:'bag',     wt:0.0, kind:'bag_up', carryAdd:10, limitLife:2, desc:'Tăng vĩnh viễn +10kg tải trọng trong kiếp này (Tối đa 2/kiếp).' },
-      { id:'gen_wood',    name:'Gỗ thông cơ bản',           price:50,  icon:'mat',     wt:0.6, kind:'mat',    matId:'wood', qty:2,  desc:'2x Nguyên liệu gỗ chế tạo cơ bản.' },
-      { id:'gen_herb',    name:'Thảo dược hoang nguyên',    price:65,  icon:'mat',     wt:0.2, kind:'mat',    matId:'herb', qty:2,  desc:'2x Thảo dược dùng giả kim & pha thuốc.' },
-      { id:'gen_iron',    name:'Quặng sắt thô',             price:95,  icon:'mat',     wt:0.8, kind:'mat',    matId:'iron_ore', qty:2, desc:'2x Quặng sắt rèn đúc cơ bản.' },
-      { id:'gen_coal',    name:'Than đá nung lò',           price:135, icon:'mat',     wt:0.6, kind:'mat',    matId:'coal', qty:2,  desc:'2x Than đá cao nhiệt cho lò rèn.' },
-      { id:'gen_bamboo',  name:'Tre Rừng Dẻo (Chế cần)',    price:24,  icon:'mat',     wt:0.6, kind:'mat',    matId:'bamboo_pole',  qty:2, desc:'2x Nguyên liệu chế tạo Cần Câu.' },
-      { id:'gen_fline',   name:'Dây Câu Gai (Chế cần)',     price:28,  icon:'mat',     wt:0.1, kind:'mat',    matId:'fishing_line', qty:2, desc:'2x Dây câu bền để chế Cần Câu.' },
-      { id:'gen_fhook',   name:'Lưỡi Câu Sắt (Chế cần)',    price:32,  icon:'mat',     wt:0.1, kind:'mat',    matId:'fish_hook',    qty:2, desc:'2x Lưỡi câu sắt chế tạo Cần Câu.' },
-      { id:'gen_bobber',  name:'Phao Gỗ Bần (Chế cần)',     price:20,  icon:'mat',     wt:0.1, kind:'mat',    matId:'bobber',       qty:2, desc:'2x Phao gỗ nổi chế tạo Cần Câu.' },
-      { id:'gen_bait1',   name:'Mồi Giun Đất',              price:24,  icon:'mat',     wt:0.1, kind:'mat',    matId:'basic_bait',   qty:3, desc:'3x Mồi câu cơ bản (+10% cá hiếm, cắn nhanh hơn).' },
-      { id:'gen_bait2',   name:'Mồi Thịt Ướp',              price:55,  icon:'mat',     wt:0.15,kind:'mat',    matId:'fine_bait',    qty:2, desc:'2x Mồi câu tốt (+28% cá hiếm).' },
-      { id:'gen_bait3',   name:'Mồi Ma Tinh',               price:120, icon:'mat',     wt:0.2, kind:'mat',    matId:'rift_bait',    qty:1, desc:'1x Mồi câu cao cấp (+55% cá hiếm & huyền thoại).' }
+      { id:'gen_wood',    name:'Gỗ thông cơ bản',           price:50,  icon:'wood',     wt:0.6, kind:'mat',    matId:'wood', qty:2,  desc:'2x Nguyên liệu gỗ chế tạo cơ bản.' },
+      { id:'gen_herb',    name:'Thảo dược hoang nguyên',    price:65,  icon:'herb',     wt:0.2, kind:'mat',    matId:'herb', qty:2,  desc:'2x Thảo dược dùng giả kim & pha thuốc.' },
+      { id:'gen_iron',    name:'Quặng sắt thô',             price:95,  icon:'iron_ore', wt:0.8, kind:'mat',    matId:'iron_ore', qty:2, desc:'2x Quặng sắt rèn đúc cơ bản.' },
+      { id:'gen_coal',    name:'Than đá nung lò',           price:135, icon:'coal',     wt:0.6, kind:'mat',    matId:'coal', qty:2,  desc:'2x Than đá cao nhiệt cho lò rèn.' },
+      { id:'gen_bamboo',  name:'Tre Rừng Dẻo (Chế cần)',    price:24,  icon:'bamboo',   wt:0.6, kind:'mat',    matId:'bamboo_pole',  qty:2, desc:'2x Nguyên liệu chế tạo Cần Câu.' },
+      { id:'gen_fline',   name:'Dây Câu Gai (Chế cần)',     price:28,  icon:'fline',    wt:0.1, kind:'mat',    matId:'fishing_line', qty:2, desc:'2x Dây câu bền để chế Cần Câu.' },
+      { id:'gen_fhook',   name:'Lưỡi Câu Sắt (Chế cần)',    price:32,  icon:'fhook',    wt:0.1, kind:'mat',    matId:'fish_hook',    qty:2, desc:'2x Lưỡi câu sắt chế tạo Cần Câu.' },
+      { id:'gen_bobber',  name:'Phao Gỗ Bần (Chế cần)',     price:20,  icon:'bobber',   wt:0.1, kind:'mat',    matId:'bobber',       qty:2, desc:'2x Phao gỗ nổi chế tạo Cần Câu.' },
+      { id:'gen_bait1',   name:'Mồi Giun Đất',              price:24,  icon:'bait',     wt:0.1, kind:'mat',    matId:'basic_bait',   qty:3, desc:'3x Mồi câu cơ bản (+10% cá hiếm, cắn nhanh hơn).' },
+      { id:'gen_bait2',   name:'Mồi Thịt Ướp',              price:55,  icon:'bait',     wt:0.15,kind:'mat',    matId:'fine_bait',    qty:2, desc:'2x Mồi câu tốt (+28% cá hiếm).' },
+      { id:'gen_bait3',   name:'Mồi Ma Tinh',               price:120, icon:'bait',     wt:0.2, kind:'mat',    matId:'rift_bait',    qty:1, desc:'1x Mồi câu cao cấp (+55% cá hiếm & huyền thoại).' }
     ]
   },
   forge: {
@@ -27953,14 +28599,17 @@ function econGetBalances() {
 
 function renderHudCurrencyBar() {
   const b = econGetBalances();
+  const seeds = Math.max(0, Math.floor(Number(G?.player?.expSeeds || 0)));
   return `
-    <span class="inline-flex items-center gap-1 text-slate-200">${renderCurrencyIcon('silver',13)}<span>${b.silver.toLocaleString()}</span></span>
+    <span class="inline-flex items-center gap-1 text-slate-200" title="Bạc">${renderCurrencyIcon('silver',13)}<span>${formatCompactNum(b.silver)}</span></span>
     <span class="text-white/20">|</span>
-    <span class="inline-flex items-center gap-1 text-rose-300">${renderCurrencyIcon('ruby',13)}<span>${b.ruby.toLocaleString()}</span></span>
+    <span class="inline-flex items-center gap-1 text-rose-300" title="Ruby">${renderCurrencyIcon('ruby',13)}<span>${formatCompactNum(b.ruby)}</span></span>
     <span class="text-white/20">|</span>
-    <span class="inline-flex items-center gap-1 text-emerald-300">${renderCurrencyIcon('emerald',13)}<span>${b.emerald.toLocaleString()}</span></span>
+    <span class="inline-flex items-center gap-1 text-emerald-300" title="Ngọc Lục Bảo">${renderCurrencyIcon('emerald',13)}<span>${formatCompactNum(b.emerald)}</span></span>
     <span class="text-white/20">|</span>
-    <span class="inline-flex items-center gap-1 text-sky-300">${renderCurrencyIcon('diamond',13)}<span>${b.diamond.toLocaleString()}</span></span>`;
+    <span class="inline-flex items-center gap-1 text-sky-300" title="Kim Cương">${renderCurrencyIcon('diamond',13)}<span>${formatCompactNum(b.diamond)}</span></span>
+    <span class="text-white/20">|</span>
+    <span class="inline-flex items-center gap-1 text-cyan-300" title="Hạt EXP (Nâng Lv Tướng)">${renderCurrencyIcon('exp_seed',13)}<span>${formatCompactNum(seeds)}</span></span>`;
 }
 
 function econRecordTx(currency, amount, place, detail) {
