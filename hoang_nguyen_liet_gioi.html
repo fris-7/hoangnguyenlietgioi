@@ -848,6 +848,69 @@
   <!-- NỀN PIXEL ART ĐỘNG PHONG CÁCH SOUL KNIGHT (PHÒNG CHỜ + 6 VÙNG ĐẤT SÁNG/CHIỀU/ĐÊM) -->
   <canvas id="pixel-bg-canvas" width="320" height="180" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-55" style="image-rendering:pixelated;"></canvas>
 
+  <!-- ==================== 0. CỔNG ĐĂNG NHẬP BẮT BUỘC TRƯỚC KHI VÀO GAME ==================== -->
+  <div id="screen-auth-gate" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#070912]/95 backdrop-blur-md overflow-y-auto">
+    <div class="gold-frame w-full max-w-md rounded-2xl p-6 bg-gradient-to-b from-[#131728] via-[#0e1220] to-[#0a0d17] shadow-[0_20px_60px_rgba(0,0,0,0.85)] space-y-5">
+      <div class="flex flex-col items-center text-center gap-2">
+        <img src="icon.png" alt="Hoang Nguyên Liệt Giới" class="w-16 h-16 rounded-2xl border-2 border-amber-400/70 shadow-[0_0_24px_rgba(251,191,36,0.35)] bg-[#121628] object-cover" />
+        <div>
+          <div class="text-[10.5px] font-mono uppercase tracking-[0.25em] text-amber-400">Vết Nứt Cổ Đại · Online Cloud RPG</div>
+          <h1 class="text-2xl font-extrabold font-story text-amber-100 mt-0.5 tracking-wide">HOANG NGUYÊN LIỆT GIỚI</h1>
+        </div>
+        <p class="text-xs text-slate-300">Đăng nhập tài khoản để đồng bộ toàn bộ nhân vật, tiền tệ, túi đồ, tướng và lịch sử chat lên Cloud.</p>
+      </div>
+
+      <div id="auth-gate-loading" class="hidden py-6 text-center space-y-2">
+        <div class="text-2xl animate-pulse">⏳</div>
+        <div class="text-xs font-mono text-amber-200">Đang kiểm tra phiên đăng nhập Cloud...</div>
+      </div>
+
+      <div id="auth-gate-form" class="space-y-4">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/50 border border-white/10">
+          <button id="gate-tab-login" onclick="setAuthGateTab('login')" class="py-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950">🔐 Đăng Nhập</button>
+          <button id="gate-tab-register" onclick="setAuthGateTab('register')" class="py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">✨ Đăng Ký Mới</button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-amber-300 mb-1">Tên Tài Khoản (3–20 ký tự)</label>
+            <input id="gate-user" type="text" maxlength="20" autocomplete="username" placeholder="Nhập tên tài khoản..."
+              onkeydown="if(event.key==='Enter')submitAuthGate()"
+              class="w-full bg-[#090c15] border border-white/15 focus:border-amber-400 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-amber-300 mb-1">Mật Khẩu (tối thiểu 6 ký tự)</label>
+            <div class="relative">
+              <input id="gate-pass" type="password" maxlength="64" autocomplete="current-password" placeholder="Nhập mật khẩu..."
+                onkeydown="if(event.key==='Enter')submitAuthGate()"
+                class="w-full bg-[#090c15] border border-white/15 focus:border-amber-400 rounded-lg px-3 py-2.5 pr-10 text-sm text-slate-100 focus:outline-none" />
+              <button type="button" onclick="togglePassVis('gate-pass',this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-300 text-sm">👁</button>
+            </div>
+          </div>
+          <div id="gate-pass2-wrap" class="hidden">
+            <label class="block text-[11px] font-mono uppercase text-amber-300 mb-1">Nhập Lại Mật Khẩu</label>
+            <div class="relative">
+              <input id="gate-pass2" type="password" maxlength="64" autocomplete="new-password" placeholder="Nhập lại mật khẩu..."
+                onkeydown="if(event.key==='Enter')submitAuthGate()"
+                class="w-full bg-[#090c15] border border-white/15 focus:border-amber-400 rounded-lg px-3 py-2.5 pr-10 text-sm text-slate-100 focus:outline-none" />
+              <button type="button" onclick="togglePassVis('gate-pass2',this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-300 text-sm">👁</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="gate-err" class="hidden px-3 py-2 rounded-lg bg-rose-950/75 border border-rose-500/60 text-xs text-rose-200 font-medium"></div>
+
+        <button id="gate-submit-btn" onclick="submitAuthGate()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-sm tracking-wide shadow-[0_0_24px_rgba(251,191,36,0.35)] hover:brightness-110 active:scale-95 transition">
+          🔐 ĐĂNG NHẬP VÀO GAME
+        </button>
+
+        <div class="text-center text-[10.5px] font-mono text-slate-400 pt-1">
+          ☁ Mọi dữ liệu tài khoản, nhân vật, tiền tệ & chat đều được bảo vệ trên Cloud.
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 1. MÀN HÌNH TẠO NHÂN VẬT (ĐỒ HỌA CHI TIẾT) ==================== -->
   <div id="screen-create" class="hidden relative z-10 h-full w-full overflow-y-auto p-3 sm:p-5">
     <div class="max-w-7xl mx-auto flex flex-col gap-4 pb-8">
@@ -5042,7 +5105,12 @@ function randomizeCreateLook() {
 
 function initCreateScreen(legacyWorld = null) {
   document.getElementById('screen-game').classList.add('hidden');
-  document.getElementById('screen-create').classList.remove('hidden');
+  if (IS_ONLINE_ENV && !onlineState.loggedIn) {
+    document.getElementById('screen-create').classList.add('hidden');
+    if (typeof showAuthGate === 'function') showAuthGate(false);
+  } else {
+    document.getElementById('screen-create').classList.remove('hidden');
+  }
   createState = { name:'', race:'human', gender:'male', weapon:'sword', origin:'survivor', look:defaultPlayerLook(), tpLeft:15, tpAlloc:{}, legacyWorld };
   SKILLS_DATA.forEach(s => createState.tpAlloc[s.id] = 0);
 
@@ -5406,6 +5474,10 @@ function makeConsumable(id, name, eff, val, wt = 0.3, qty = 1, extra = {}) {
 }
 
 function confirmCreateChar() {
+  if (IS_ONLINE_ENV && !onlineState.loggedIn) {
+    if (typeof showAuthGate === 'function') showAuthGate(false);
+    return toast('🔒 Vui lòng đăng nhập tài khoản trước khi vào game!', 'red');
+  }
   const errEl = document.getElementById('create-err');
   const name = document.getElementById('inp-name').value.trim();
   if (!name) { errEl.textContent = 'Vui lòng nhập Danh Xưng nhân vật!'; errEl.classList.remove('hidden'); return; }
@@ -15127,6 +15199,10 @@ function migrateSaveData(s) {
 }
 
 function loadFromStorage() {
+  if (IS_ONLINE_ENV && !onlineState.loggedIn) {
+    if (typeof showAuthGate === 'function') showAuthGate(false);
+    return toast('🔒 Vui lòng đăng nhập tài khoản trước khi vào game!', 'red');
+  }
   if (combatState) { toast('Đang trong trận, không thể Load!', 'red'); return; }
   const raw = localStorage.getItem('bns_hoang_nguyen_save');
   if (!raw) return;
@@ -16060,8 +16136,104 @@ function connectOnlineSocket() {
   }).catch(() => {});
 }
 
+let authGateMode = 'login';
+
+function showAuthGate(isLoading = false) {
+  const gate = document.getElementById('screen-auth-gate');
+  if (!gate) return;
+  gate.classList.remove('hidden');
+  document.getElementById('screen-create')?.classList.add('hidden');
+  document.getElementById('screen-game')?.classList.add('hidden');
+  document.getElementById('auth-gate-loading')?.classList.toggle('hidden', !isLoading);
+  document.getElementById('auth-gate-form')?.classList.toggle('hidden', !!isLoading);
+}
+
+function hideAuthGate() {
+  document.getElementById('screen-auth-gate')?.classList.add('hidden');
+}
+
+function setAuthGateTab(mode) {
+  authGateMode = mode === 'register' ? 'register' : 'login';
+  const isReg = authGateMode === 'register';
+  const tLog = document.getElementById('gate-tab-login');
+  const tReg = document.getElementById('gate-tab-register');
+  if (tLog) tLog.className = isReg ? 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white' : 'py-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950';
+  if (tReg) tReg.className = isReg ? 'py-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950' : 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
+  document.getElementById('gate-pass2-wrap')?.classList.toggle('hidden', !isReg);
+  const btn = document.getElementById('gate-submit-btn');
+  if (btn) btn.textContent = isReg ? '✨ ĐĂNG KÝ & BẮT ĐẦU' : '🔐 ĐĂNG NHẬP VÀO GAME';
+  const err = document.getElementById('gate-err');
+  if (err) err.classList.add('hidden');
+}
+
+async function submitAuthGate() {
+  const uEl = document.getElementById('gate-user');
+  const pEl = document.getElementById('gate-pass');
+  const p2El = document.getElementById('gate-pass2');
+  const errEl = document.getElementById('gate-err');
+  const btn = document.getElementById('gate-submit-btn');
+  const showErr = (msg) => { if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } };
+  if (errEl) errEl.classList.add('hidden');
+
+  const u = (uEl?.value || '').trim();
+  const p = pEl?.value || '';
+  const p2 = p2El?.value || '';
+  if (u.length < 3 || u.length > 20) return showErr('Tên tài khoản phải từ 3–20 ký tự!');
+  if (p.length < 6) return showErr('Mật khẩu phải có ít nhất 6 ký tự!');
+  if (authGateMode === 'register' && p !== p2) return showErr('Mật khẩu nhập lại không khớp!');
+
+  if (btn) btn.disabled = true;
+  try {
+    const res = await apiFetch(`/api/auth/${authGateMode}`, {
+      method: 'POST',
+      body: JSON.stringify({ username: u, password: p })
+    });
+    if (uEl) uEl.value = '';
+    if (pEl) pEl.value = '';
+    if (p2El) p2El.value = '';
+
+    onlineState.loggedIn = true;
+    onlineState.userId = res.userId || 0;
+    onlineState.role = res.role || (res.isAdmin ? 'admin' : 'user');
+    onlineState.isAdmin = !!res.isAdmin;
+    onlineState.isDev = !!res.isDev || onlineState.role === 'development';
+    onlineState.starterChestClaimed = !!res.starterChestClaimed;
+    if (res.accountMeta && typeof applyCloudAccountMeta === 'function') applyCloudAccountMeta(res.accountMeta);
+    onlineState.token = res.token || '';
+    onlineState.maskedAccount = res.maskedAccount || 'Tài khoản';
+    onlineState.createdAt = res.createdAt || '';
+    onlineState.charName = res.charName || '';
+    onlineState.saveMeta = res.saveMeta || null;
+    onlineState.saveVersion = Number(res.saveMeta?.save_version || 0);
+    onlineState.pendingSilver = res.pendingSilver || 0;
+    connectOnlineSocket();
+    updateOnlineBadges();
+    if (typeof frSyncOnlineState === 'function') frSyncOnlineState(false);
+
+    hideAuthGate();
+    if (authGateMode === 'register') {
+      toast('🔒 Đăng ký thành công! Hãy tạo nhân vật của bạn.', 'green');
+      initCreateScreen(null);
+    } else if (res.hasSave) {
+      toast('🔒 Đăng nhập thành công! Đang tải nhân vật từ Cloud...', 'green');
+      await cloudLoadNow(true);
+    } else {
+      toast('🔒 Đăng nhập thành công! Hãy tạo nhân vật mới.', 'green');
+      initCreateScreen(null);
+    }
+  } catch (e) {
+    if (pEl) pEl.value = '';
+    if (p2El) p2El.value = '';
+    showErr(e?.message || 'Đăng nhập thất bại!');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function initOnlineClient() {
   if (!IS_ONLINE_ENV) return;
+  // Bắt buộc đăng nhập trước khi vào chơi game: hiện cổng kiểm tra phiên ngay lập tức
+  showAuthGate(true);
   // Xóa bỏ hoàn toàn token/username cũ trong localStorage để không lộ thông tin đăng nhập
   try { localStorage.removeItem('hnlg_token'); localStorage.removeItem('hnlg_username'); } catch (_) {}
   const script = document.createElement('script');
@@ -16087,23 +16259,13 @@ function initOnlineClient() {
     updateOnlineBadges();
     if (typeof frSyncOnlineState === 'function') frSyncOnlineState(false);
 
+    hideAuthGate();
     // Nếu đang ở màn hình Tạo Nhân Vật (vừa F5 / đóng mở lại trình duyệt) -> Tự động tải lại nhân vật!
     if ((!G || !G.player) && !legacyWorld) {
       if (me.hasSave) {
         await cloudLoadNow(true);
       } else {
-        // Tài khoản chưa có Cloud Save nhưng trình duyệt có bản lưu cục bộ của cùng tài khoản (hoặc khách)
-        try {
-          const raw = localStorage.getItem('bns_hoang_nguyen_save');
-          if (raw) {
-            const lp = JSON.parse(raw);
-            const ownerOk = !lp._ownerUserId || lp._ownerUserId === me.userId;
-            if (ownerOk && lp && !lp.isDead && lp.player && Number(lp.player.hp) > 0) {
-              loadFromStorage();
-              scheduleCloudSave();
-            }
-          }
-        } catch (_) {}
+        document.getElementById('screen-create')?.classList.remove('hidden');
       }
     }
   }).catch(() => {
@@ -16117,18 +16279,8 @@ function initOnlineClient() {
     onlineState.saveMeta = null;
     onlineState.saveVersion = 0;
     updateOnlineBadges();
-    // Chế độ chưa đăng nhập: nếu trình duyệt có bản lưu còn sống -> Tự động vào lại nhân vật để không bị tưởng mất save!
-    if ((!G || !G.player) && !legacyWorld) {
-      try {
-        const raw = localStorage.getItem('bns_hoang_nguyen_save');
-        if (raw) {
-          const lp = JSON.parse(raw);
-          if (lp && !lp.isDead && lp.player && Number(lp.player.hp) > 0) {
-            loadFromStorage();
-          }
-        }
-      } catch (_) {}
-    }
+    // Chưa đăng nhập -> Bắt buộc dừng tại Cổng Đăng Nhập (không cho vào game / tạo nhân vật)
+    showAuthGate(false);
   });
 }
 
@@ -16362,9 +16514,16 @@ async function onlineLogout() {
   onlineState.lastSyncError = '';
   if (onlineState.socket) { try { onlineState.socket.removeAllListeners(); onlineState.socket.disconnect(); } catch (_) {} onlineState.socket = null; }
   onlineState.connected = false;
+  G = null;
+  combatState = null;
+  closeModal();
   updateOnlineBadges();
   toast('Đã đăng xuất & hủy phiên đăng nhập trên máy chủ.', 'amber');
-  renderOnlineModal(document.getElementById('modal-body'));
+  if (IS_ONLINE_ENV) {
+    showAuthGate(false);
+  } else {
+    renderOnlineModal(document.getElementById('modal-body'));
+  }
 }
 
 async function changePasswordSubmit() {
