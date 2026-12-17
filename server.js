@@ -530,17 +530,26 @@ async function pushMirrorBlob(table, rows) {
     } catch (err) {
       if (/404|PGRST205|hnlg_kv/i.test(String(err.message || ''))) {
         MIRROR_USE_SAVES_FALLBACK = true;
-        console.warn('[CloudMirror] Chưa có bảng hnlg_kv — chuyển sang lưu dự phòng trong hnlg_saves (user_id âm).');
+        console.warn('[CloudMirror] Chưa có bảng hnlg_kv — chuyển sang lưu dự phòng trong hnlg_skins (ẩn, không dính khóa ngoại).');
       } else {
         throw err;
       }
     }
   }
-  const fakeId = -1000 - MIRROR_KEYS.indexOf(table);
-  await supabaseRequest('POST', 'hnlg_saves?on_conflict=user_id', [{
-    user_id: fakeId, char_name: '__mirror:' + table, race: 'system', gender: 'system',
-    day: 0, kills: 0, total_lv: 0, story_ch: 0, silver: 0, loc: 'system',
-    save_json: JSON.stringify(rows), updated_at: nowIso
+  await supabaseRequest('POST', 'hnlg_skins?on_conflict=id', [{
+    id: '__mirror:' + table,
+    name: '__mirror:' + table,
+    cost: 0,
+    race_id: 'system',
+    color: '#000000',
+    glow: '',
+    css_filter: '',
+    canvas_filter: '',
+    description: JSON.stringify(rows),
+    portrait_data: '',
+    sprite_data: '',
+    active: 0,
+    created_at: nowIso
   }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
 }
 
@@ -607,13 +616,13 @@ async function restoreMirrorTablesOnBoot() {
       if (/404|PGRST205|hnlg_kv/i.test(String(err.message || ''))) MIRROR_USE_SAVES_FALLBACK = true;
     }
     try {
-      const fb = await supabaseRequest('GET', 'hnlg_saves?select=user_id,char_name,save_json&user_id=lt.0');
+      const fb = await supabaseRequest('GET', 'hnlg_skins?select=id,description&id=like.__mirror:*');
       (fb || []).forEach(r => {
-        const nm = String(r?.char_name || '');
+        const nm = String(r?.id || '');
         if (!nm.startsWith('__mirror:')) return;
         const t = nm.slice(9);
         if (blobs[t]) return; // ưu tiên hnlg_kv
-        try { blobs[t] = JSON.parse(r.save_json || '[]'); } catch (_) {}
+        try { blobs[t] = JSON.parse(r.description || '[]'); } catch (_) {}
       });
     } catch (_) {}
     let total = 0;
@@ -775,7 +784,7 @@ async function restoreFromSupabaseOnBoot() {
           active = excluded.active
       `);
       for (const sk of remoteSkins) {
-        if (!sk || !sk.id || !sk.name) continue;
+        if (!sk || !sk.id || !sk.name || String(sk.id).startsWith('__mirror:')) continue;
         insSk.run(
           sk.id, sk.name, Number(sk.cost || 0), sk.race_id || 'all',
           sk.color || '#fbbf24', sk.glow || '', sk.css_filter || '', sk.canvas_filter || '',
