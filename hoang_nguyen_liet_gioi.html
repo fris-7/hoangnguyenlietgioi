@@ -5412,6 +5412,24 @@ function confirmCreateChar() {
   if (createState.tpLeft > 0) { errEl.textContent = `Bạn còn ${createState.tpLeft} điểm Thiên Phú chưa phân bổ!`; errEl.classList.remove('hidden'); return; }
   errEl.classList.add('hidden');
 
+  // Chống vô tình ghi đè mất toàn bộ tiền/vật phẩm của nhân vật đang sống đã lưu trên Cloud hoặc Local!
+  if (!legacyWorld) {
+    const hasCloudAlive = !!(onlineState?.loggedIn && onlineState?.saveMeta && onlineState.saveMeta.char_name);
+    let hasLocalAlive = false;
+    try {
+      const locRaw = localStorage.getItem('bns_hoang_nguyen_save');
+      if (locRaw) {
+        const lp = JSON.parse(locRaw);
+        if (lp && !lp.isDead && lp.player && Number(lp.player.hp) > 0) hasLocalAlive = true;
+      }
+    } catch (_) {}
+    if (hasCloudAlive || hasLocalAlive) {
+      const oldName = hasCloudAlive ? onlineState.saveMeta.char_name : 'nhân vật cũ';
+      const ok = confirm(`⚠ CẢNH BÁO GHI ĐÈ SAVE!\nBạn đang có nhân vật [${oldName}] đã lưu (còn nguyên Bạc, Ruby, Hạt EXP, Tướng và Túi đồ).\n\nTạo nhân vật mới sẽ XÓA & GHI ĐÈ toàn bộ dữ liệu cũ!\nNhấn OK để chắc chắn tạo mới, hoặc Cancel để quay lại bấm "Tiếp Tục Lưu Cũ".`);
+      if (!ok) return;
+    }
+  }
+
   const r = RACES[createState.race];
   const gMod = r[createState.gender];
   const skills = {};
@@ -14885,9 +14903,19 @@ const AutoSaveEngine = {
     }
     if (!this.boundEvents) {
       this.boundEvents = true;
-      window.addEventListener('beforeunload', () => { if (G && G.player) this.trigger(true); });
+      const flushExit = () => {
+        if (!G || G.isDead || !G.player || Number(G.player.hp) <= 0) return;
+        try {
+          G._savedAt = Date.now();
+          if (onlineState?.loggedIn && onlineState.userId) G._ownerUserId = onlineState.userId;
+          localStorage.setItem('bns_hoang_nguyen_save', JSON.stringify(G));
+        } catch (_) {}
+        if (typeof flushCloudSaveKeepalive === 'function') flushCloudSaveKeepalive();
+      };
+      window.addEventListener('pagehide', flushExit);
+      window.addEventListener('beforeunload', flushExit);
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && G && G.player) this.trigger(true);
+        if (document.hidden) flushExit();
       });
     }
   }
@@ -14981,9 +15009,13 @@ async function submitAIFreeAction() {
 
 function saveToStorage() {
   if (!G || G.isDead || !G.player || Number(G.player.hp) <= 0) return;
+  G._savedAt = Date.now();
+  if (typeof onlineState !== 'undefined' && onlineState.loggedIn && onlineState.userId) {
+    G._ownerUserId = onlineState.userId;
+  }
   try { localStorage.setItem('bns_hoang_nguyen_save', JSON.stringify(G)); } catch(e) {}
   if (typeof AutoSaveEngine !== 'undefined') {
-    AutoSaveEngine.lastSavedAt = Date.now();
+    AutoSaveEngine.lastSavedAt = G._savedAt;
     const el = typeof document !== 'undefined' ? document.getElementById('autosave-last-time') : null;
     if (el) el.textContent = AutoSaveEngine.formatTime(AutoSaveEngine.lastSavedAt);
   }
@@ -14996,6 +15028,8 @@ function migrateSaveData(s) {
   if (!RACES[p.race]) p.race = 'arcanist';
   if (!p.skinId) p.skinId = `${p.race}_default`;
   p.silver = Number.isFinite(Number(p.silver)) ? Math.max(0, Math.round(Number(p.silver))) : 60;
+  p.ruby = Number.isFinite(Number(p.ruby)) ? Math.max(0, Math.floor(Number(p.ruby))) : 0;
+  p.expSeeds = Number.isFinite(Number(p.expSeeds)) ? Math.max(0, Math.floor(Number(p.expSeeds))) : 0;
   p.hp = clamp(Number(p.hp) || p.maxHp || 100, 1, p.maxHp || 100);
   p.sta = clamp(Number(p.sta) || 0, 0, p.maxSta || 60);
   p.hunger = clamp(Number.isFinite(Number(p.hunger)) ? Number(p.hunger) : 100, 0, 100);
@@ -16035,12 +16069,12 @@ function initOnlineClient() {
   script.onload = () => { connectOnlineSocket(); };
   document.head.appendChild(script);
 
-  // Tự động kiểm tra phiên HttpOnly Cookie an toàn
-  apiFetch('/api/auth/me').then(me => {
+  // Tự động kiểm tra phiên HttpOnly Cookie an toàn & TỰ ĐỘNG KHÔI PHỤC BẢN LƯU KHI VÀO LẠI GAME
+  apiFetch('/api/auth/me').then(async me => {
     onlineState.loggedIn = true;
     onlineState.userId = me.userId || 0;
     onlineState.role = me.role || (me.isAdmin ? 'admin' : 'user');
-    onlineState.isAdmin = !!me.isAdmin;
+    onlineState.isAdmin = !!res_or(me.isAdmin);
     onlineState.isDev = !!me.isDev || onlineState.role === 'development';
     onlineState.starterChestClaimed = !!me.starterChestClaimed;
     if (me.accountMeta && typeof applyCloudAccountMeta === 'function') applyCloudAccountMeta(me.accountMeta);
@@ -16048,9 +16082,30 @@ function initOnlineClient() {
     onlineState.createdAt = me.createdAt || '';
     onlineState.charName = me.charName || '';
     onlineState.saveMeta = me.saveMeta || null;
+    onlineState.saveVersion = Number(me.saveMeta?.save_version || 0);
     onlineState.pendingSilver = me.pendingSilver || 0;
     updateOnlineBadges();
     if (typeof frSyncOnlineState === 'function') frSyncOnlineState(false);
+
+    // Nếu đang ở màn hình Tạo Nhân Vật (vừa F5 / đóng mở lại trình duyệt) -> Tự động tải lại nhân vật!
+    if ((!G || !G.player) && !legacyWorld) {
+      if (me.hasSave) {
+        await cloudLoadNow(true);
+      } else {
+        // Tài khoản chưa có Cloud Save nhưng trình duyệt có bản lưu cục bộ của cùng tài khoản (hoặc khách)
+        try {
+          const raw = localStorage.getItem('bns_hoang_nguyen_save');
+          if (raw) {
+            const lp = JSON.parse(raw);
+            const ownerOk = !lp._ownerUserId || lp._ownerUserId === me.userId;
+            if (ownerOk && lp && !lp.isDead && lp.player && Number(lp.player.hp) > 0) {
+              loadFromStorage();
+              scheduleCloudSave();
+            }
+          }
+        } catch (_) {}
+      }
+    }
   }).catch(() => {
     onlineState.loggedIn = false;
     onlineState.isAdmin = false;
@@ -16060,9 +16115,24 @@ function initOnlineClient() {
     onlineState.createdAt = '';
     onlineState.charName = '';
     onlineState.saveMeta = null;
+    onlineState.saveVersion = 0;
     updateOnlineBadges();
+    // Chế độ chưa đăng nhập: nếu trình duyệt có bản lưu còn sống -> Tự động vào lại nhân vật để không bị tưởng mất save!
+    if ((!G || !G.player) && !legacyWorld) {
+      try {
+        const raw = localStorage.getItem('bns_hoang_nguyen_save');
+        if (raw) {
+          const lp = JSON.parse(raw);
+          if (lp && !lp.isDead && lp.player && Number(lp.player.hp) > 0) {
+            loadFromStorage();
+          }
+        }
+      } catch (_) {}
+    }
   });
 }
+
+function res_or(v) { return Boolean(v); }
 
 let onlineAuthMode = 'login'; // 'login' | 'register'
 
@@ -16168,11 +16238,40 @@ async function _flushCloudSaveQueue(force = false) {
   }
 }
 
+function flushCloudSaveKeepalive() {
+  if (!IS_ONLINE_ENV || !onlineState.loggedIn) return;
+  clearTimeout(cloudSaveTimer);
+  // 1. Lưu nhân vật (Bạc, Ruby, Hạt EXP, Túi đồ, Tướng, Kỹ năng, Đội hình, Nhiệm vụ, Câu cá...)
+  if (G && !G.isDead && G.player && Number(G.player.hp) > 0 && onlineState.syncStatus !== 'conflict') {
+    try {
+      fetch('/api/save', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ save: G, force: true }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
+  // 2. Lưu dữ liệu Tài khoản vĩnh viễn (Kim Cương, Ngọc Lục Bảo, Skin, Lịch sử giao dịch, Kỷ lục...)
+  if (typeof accountMetaCache !== 'undefined' && accountMetaCache) {
+    try {
+      fetch('/api/account/meta', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountMeta: accountMetaCache }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
+}
+
 function scheduleCloudSave() {
   if (!IS_ONLINE_ENV || !onlineState.loggedIn || !G) return;
   if (onlineState.syncStatus === 'conflict') return;
   clearTimeout(cloudSaveTimer);
-  cloudSaveTimer = setTimeout(() => { _flushCloudSaveQueue(false); }, 1500);
+  cloudSaveTimer = setTimeout(() => { _flushCloudSaveQueue(false); }, 500);
 }
 
 async function onlineAuthSubmit(mode) {
@@ -16211,6 +16310,7 @@ async function onlineAuthSubmit(mode) {
     onlineState.createdAt = res.createdAt || '';
     onlineState.charName = res.charName || '';
     onlineState.saveMeta = res.saveMeta || null;
+    onlineState.saveVersion = Number(res.saveMeta?.save_version || 0);
     onlineState.pendingSilver = res.pendingSilver || 0;
     connectOnlineSocket(); // Gắn HttpOnly Cookie vào phiên Socket.io
     updateOnlineBadges();
@@ -16335,17 +16435,40 @@ async function cloudSaveNow(force = false) {
   }
 }
 
-async function cloudLoadNow() {
-  if (combatState) { toast('Đang trong trận, không thể tải Cloud Save!', 'red'); return; }
+async function cloudLoadNow(silentAuto = false) {
+  if (combatState) { if (!silentAuto) toast('Đang trong trận, không thể tải Cloud Save!', 'red'); return; }
   try {
     const r = await apiFetch('/api/save');
     if (!r || !r.save || !r.save.player || !r.save.world) {
-      return toast('⚠ Dữ liệu Cloud Save không hợp lệ, đã hủy ghi đè để bảo vệ bản lưu hiện tại!', 'red');
+      if (!silentAuto) toast('⚠ Dữ liệu Cloud Save không hợp lệ, đã hủy ghi đè để bảo vệ bản lưu hiện tại!', 'red');
+      return;
+    }
+    if (r.save.isDead || Number(r.save.player.hp) <= 0) {
+      if (!silentAuto) toast('☠ Nhân vật trên Cloud đã tử vong! Hãy tạo nhân vật mới.', 'amber');
+      return;
     }
     if (G) {
       try { localStorage.setItem('hnlg_pre_cloud_backup', JSON.stringify(G)); } catch (_) {}
     }
-    G = migrateSaveData(r.save);
+    // So sánh với bản lưu local cùng tài khoản (phòng trường hợp vừa tắt tab mà Cloud chưa kịp ghi nhận)
+    let chosenSave = r.save;
+    let needPushLocalToCloud = false;
+    try {
+      const locRaw = localStorage.getItem('bns_hoang_nguyen_save');
+      if (locRaw) {
+        const lp = JSON.parse(locRaw);
+        const sameOwner = lp && lp._ownerUserId && onlineState.userId && lp._ownerUserId === onlineState.userId;
+        const sameChar = lp && lp.player && lp.player.name === r.save.player.name && lp.lifeRunId === r.save.lifeRunId;
+        const cloudMs = r.updatedAt ? Date.parse(r.updatedAt.endsWith('Z') ? r.updatedAt : (r.updatedAt + 'Z')) : 0;
+        if (sameOwner && sameChar && !lp.isDead && Number(lp.player.hp) > 0 && Number(lp._savedAt || 0) > cloudMs + 3000) {
+          chosenSave = lp;
+          needPushLocalToCloud = true;
+        }
+      }
+    } catch (_) {}
+
+    G = migrateSaveData(chosenSave);
+    if (onlineState.userId) G._ownerUserId = onlineState.userId;
     onlineState.saveVersion = Number(r.saveVersion || 1);
     onlineState.syncStatus = 'synced';
     onlineState.lastSyncError = '';
@@ -16354,13 +16477,20 @@ async function cloudLoadNow() {
     if (onlineState.globalCrisis && onlineState.globalCrisis.region) {
       G.world.crises = { [onlineState.globalCrisis.region]: onlineState.globalCrisis.crisis };
     }
+    // Đồng bộ ngược về localStorage ngay sau khi tải Cloud để 2 bên luôn khớp 100%!
+    try { localStorage.setItem('bns_hoang_nguyen_save', JSON.stringify(G)); } catch (_) {}
     document.getElementById('screen-create').classList.add('hidden');
     document.getElementById('screen-game').classList.remove('hidden');
     closeModal();
     renderAllLogs();
     renderAll();
-    toast(`☁ Đã tải nhân vật từ Cloud (v${onlineState.saveVersion}) thành công!`, 'green');
-  } catch (e) { toast(`⚠ Tải Cloud Save thất bại: ${e.message}`, 'red'); }
+    if (needPushLocalToCloud) {
+      scheduleCloudSave();
+      toast('☁ Đã khôi phục bản lưu mới nhất & đang đồng bộ lên Cloud!', 'green');
+    } else {
+      toast(`☁ Đã tự động tải lại nhân vật từ Cloud (v${onlineState.saveVersion})!`, 'green');
+    }
+  } catch (e) { if (!silentAuto) toast(`⚠ Tải Cloud Save thất bại: ${e.message}`, 'red'); }
 }
 
 async function loadOnlineTabData(tab) {
@@ -18041,7 +18171,22 @@ function repairActiveRod() {
   if (activeModal === 'fishing') renderFishingModal(document.getElementById('modal-body'));
 }
 
-// Khởi chạy modal Câu Cá toàn cảnh
+function sellAllFishInBag(onlyCommon = false) {
+  const list = G.inv.filter(i => i.kind === 'fish' && (!onlyCommon || i.rarity === 'common'));
+  if (!list.length) return toast(onlyCommon ? 'Không có cá Thường nào để bán!' : 'Giỏ cá đang trống!', 'amber');
+  const rate = getSellRate();
+  let totalSil = 0;
+  list.forEach(f => { totalSil += Math.max(1, Math.round((f.val || 8) * rate)); });
+  const ids = new Set(list.map(f => f.uid));
+  G.inv = G.inv.filter(i => !ids.has(i.uid));
+  addSilver(totalSil);
+  if (typeof SFX !== 'undefined') SFX.play('coin');
+  renderAll();
+  toast(`💰 Đã bán ${list.length} con cá nhận +${totalSil.toLocaleString()} Bạc!`, 'green');
+  if (activeModal === 'fishing') renderFishingModal(document.getElementById('modal-body'));
+}
+
+// Khởi chạy modal Câu Cá toàn cảnh (Giao diện Dark-Fantasy Pixel Art cao cấp)
 function renderFishingModal(el) {
   ensureFishingState();
   const reg = REGIONS[G.player.loc];
@@ -18049,89 +18194,149 @@ function renderFishingModal(el) {
   const fLv = G.player.skills.fishing.lv;
   const bagFish = G.inv.filter(i => i.kind === 'fish');
   const caughtCount = Object.keys(G.fishing.codex || {}).length;
+  const codexPct = Math.round((caughtCount / Math.max(1, FISH_DB.length)) * 100);
+  const rodDurPct = rod ? Math.max(0, Math.min(100, Math.round((rod.dur / Math.max(1, rod.maxDur)) * 100))) : 0;
+  const rodDurCol = rodDurPct > 50 ? 'from-emerald-500 to-teal-400' : rodDurPct > 20 ? 'from-amber-500 to-yellow-400' : 'from-rose-600 to-red-400';
+  const selBait = G.fishing.selectedBait ? MATERIALS[G.fishing.selectedBait] : null;
+  const rareBonusPct = Math.round(((rod?.rareBonus || 0) + (selBait?.baitBonus || 0) + Math.min(0.30, fLv * 0.012)) * 100);
+  const periodIcons = ['☀ Sáng', '🌅 Chiều', '🌙 Đêm'];
+  const waterBadges = {
+    river: { cls: 'text-sky-200 border-sky-400/50 bg-sky-950/75', icon: '🏞' },
+    lake:  { cls: 'text-teal-200 border-teal-400/50 bg-teal-950/75', icon: '🌿' },
+    swamp: { cls: 'text-lime-200 border-lime-400/50 bg-lime-950/75', icon: '☠' },
+    sea:   { cls: 'text-cyan-200 border-cyan-400/50 bg-cyan-950/75', icon: '🌊' },
+    rift:  { cls: 'text-fuchsia-200 border-fuchsia-400/50 bg-fuchsia-950/75', icon: '✦' }
+  };
+  const wb = waterBadges[reg.waterType] || waterBadges.river;
+  const bagTotalVal = bagFish.reduce((s, f) => s + Math.max(1, Math.round((f.val || 8) * getSellRate())), 0);
 
   el.innerHTML = `
     <div class="space-y-3 ${reducedFx ? 'reduced-fx' : ''}">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+      <!-- HEADER ĐIỀU HƯỚNG & CHỈ SỐ NGƯ PHỦ -->
+      <div class="rounded-xl p-2.5 bg-gradient-to-r from-[#0c1424] via-[#10192d] to-[#0c1424] border border-cyan-500/35 shadow-lg flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-1.5">
-          <button onclick="fishingRuntime.tab='scene';renderFishingModal(document.getElementById('modal-body'))" class="px-3 py-1.5 rounded-lg border text-xs font-semibold ${fishingRuntime.tab==='scene'?'bg-cyan-600/30 border-cyan-400 text-cyan-200':'btn-act'}">🌊 Bờ Câu (${reg.waterName})</button>
-          <button onclick="fishingRuntime.tab='codex';renderFishingModal(document.getElementById('modal-body'))" class="px-3 py-1.5 rounded-lg border text-xs font-semibold ${fishingRuntime.tab==='codex'?'bg-amber-600/30 border-amber-400 text-amber-200':'btn-act'}">📖 Sổ Sưu Tầm Cá (${caughtCount}/${FISH_DB.length})</button>
-          <button onclick="fishingRuntime.tab='bag';renderFishingModal(document.getElementById('modal-body'))" class="px-3 py-1.5 rounded-lg border text-xs font-semibold ${fishingRuntime.tab==='bag'?'bg-emerald-600/30 border-emerald-400 text-emerald-200':'btn-act'}">🧺 Giỏ Cá (${bagFish.length})</button>
-          <button onclick="openCraftingModal('rod')" class="px-3 py-1.5 rounded-lg btn-act text-xs text-amber-300">🔨 Chế Cần & Mồi →</button>
+          <button onclick="fishingRuntime.tab='scene';renderFishingModal(document.getElementById('modal-body'))" class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${fishingRuntime.tab==='scene'?'bg-gradient-to-r from-cyan-600/45 to-sky-600/35 border-cyan-400 text-cyan-100 shadow-[0_0_12px_rgba(34,211,238,0.28)]':'btn-act text-slate-300'}">🎣 Bờ Câu</button>
+          <button onclick="fishingRuntime.tab='codex';renderFishingModal(document.getElementById('modal-body'))" class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${fishingRuntime.tab==='codex'?'bg-gradient-to-r from-amber-600/45 to-yellow-600/30 border-amber-400 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.25)]':'btn-act text-slate-300'}">📖 Sổ Cá <span class="font-mono opacity-85">(${caughtCount}/${FISH_DB.length})</span></button>
+          <button onclick="fishingRuntime.tab='bag';renderFishingModal(document.getElementById('modal-body'))" class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${fishingRuntime.tab==='bag'?'bg-gradient-to-r from-emerald-600/45 to-teal-600/30 border-emerald-400 text-emerald-100 shadow-[0_0_12px_rgba(16,185,129,0.25)]':'btn-act text-slate-300'}">🧺 Giỏ Cá <span class="font-mono opacity-85">(${bagFish.length})</span></button>
+          <button onclick="openCraftingModal('rod')" class="px-3 py-1.5 rounded-lg bg-amber-950/50 hover:bg-amber-900/60 border border-amber-500/50 text-xs font-bold text-amber-200 transition">🔨 Chế Cần & Mồi</button>
         </div>
-        <div class="flex items-center gap-2 text-[11px] font-mono">
-          <span class="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/40 text-cyan-200">Câu cá Lv.${fLv}</span>
-          <button onclick="toggleReducedFx()" class="px-2 py-0.5 rounded btn-act text-[10px]">${reducedFx ? '⚡ Hiệu ứng: Tiết kiệm' : '✨ Hiệu ứng: Đầy đủ'}</button>
+        <div class="flex items-center gap-1.5 text-[11px] font-mono">
+          <span class="px-2.5 py-1 rounded-lg bg-cyan-950/75 border border-cyan-400/45 text-cyan-200 font-bold">🐟 Ngư Phủ Lv.${fLv}</span>
+          <span class="px-2 py-1 rounded-lg bg-purple-950/60 border border-purple-400/40 text-purple-200" title="Tổng thưởng tỉ lệ gặp cá Hiếm/Sử Thi/Huyền Thoại">✨ +${rareBonusPct}% Hiếm</span>
+          <button onclick="toggleReducedFx()" class="px-2 py-1 rounded-lg btn-act text-[10px]" title="Bật/tắt hiệu ứng nước & ánh sáng">${reducedFx ? '⚡ Nhẹ' : '✨ Full FX'}</button>
         </div>
       </div>
 
       ${fishingRuntime.tab === 'scene' ? `
-        <!-- KHUNG CẢNH CANVAS CÂU CÁ 60FPS -->
-        <div id="fish-stage-wrap" class="relative rounded-xl overflow-hidden border border-cyan-500/40 bg-[#070c14] shadow-2xl">
-          <canvas id="fish-canvas" width="760" height="275" class="w-full h-[225px] sm:h-[275px] block"></canvas>
+        <!-- KHUNG CẢNH CANVAS CÂU CÁ 60FPS CÓ VIỀN KHUNG NGHỆ THUẬT -->
+        <div id="fish-stage-wrap" class="relative rounded-2xl overflow-hidden border-2 border-cyan-400/50 bg-[#050912] shadow-[0_12px_36px_rgba(0,0,0,0.75)]">
+          <canvas id="fish-canvas" width="760" height="295" class="w-full h-[240px] sm:h-[295px] block"></canvas>
 
-          <!-- Thanh trạng thái góc trên trái -->
+          <!-- HUD góc trên trái: Địa điểm & Buổi -->
           <div class="absolute top-2.5 left-3 flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
-            <span class="px-2 py-0.5 rounded bg-black/65 border border-white/15 text-amber-200">${reg.waterName} · ${PERIODS[G.world.period]}</span>
-            <span class="px-2 py-0.5 rounded bg-black/65 border border-white/15 text-sky-200">AP: ${G.world.ap}/3 · STA: ${Math.round(G.player.sta)}</span>
+            <span class="px-2.5 py-1 rounded-lg border backdrop-blur-sm font-bold shadow ${wb.cls}">${wb.icon} ${reg.waterName}</span>
+            <span class="px-2 py-1 rounded-lg bg-black/65 border border-amber-400/35 text-amber-200 backdrop-blur-sm">${periodIcons[G.world.period] || PERIODS[G.world.period]}</span>
+          </div>
+
+          <!-- HUD góc trên phải: AP / STA / Đã câu -->
+          <div class="absolute top-2.5 right-3 flex items-center gap-1.5 text-[10.5px] font-mono">
+            <span class="px-2 py-1 rounded-lg bg-black/65 border border-sky-400/35 text-sky-200 backdrop-blur-sm">⚡ AP ${G.world.ap}/3</span>
+            <span class="px-2 py-1 rounded-lg bg-black/65 border border-emerald-400/35 text-emerald-200 backdrop-blur-sm">💚 STA ${Math.round(G.player.sta)}</span>
+          </div>
+
+          <!-- Dải trạng thái mảnh dưới đáy Canvas -->
+          <div class="absolute bottom-2 left-3 right-3 pointer-events-none flex items-center justify-between text-[10px] font-mono">
+            <span class="px-2 py-0.5 rounded bg-black/60 border border-white/10 text-slate-200 backdrop-blur-sm">
+              ${fishingRuntime.phase === 'idle' ? '🌊 Bấm [Quăng Cần] để thả câu xuống mặt nước'
+                : fishingRuntime.phase === 'casting' ? '🏹 Đang quăng dây câu...'
+                : fishingRuntime.phase === 'waiting' ? '🫧 Đang chờ cá cắn câu... chú ý phao chìm!'
+                : fishingRuntime.phase === 'bite' ? '⚡ CÁ ĐANG CẮN CÂU! Bấm [GIẬT CẦN NGAY] hoặc phím SPACE!'
+                : fishingRuntime.phase === 'reeling' ? '🔥 Đang giằng co! Giữ con trỏ trong vùng xanh lá!'
+                : '🎉 Đã kéo cá lên bờ!'}
+            </span>
+            <span class="hidden sm:inline px-2 py-0.5 rounded bg-black/60 border border-white/10 text-cyan-200 backdrop-blur-sm">Đã câu: ${G.fishing.totalCaught || 0} con</span>
           </div>
 
           <!-- Thông báo Cắn Câu / Mini-game nổi trên sân khấu -->
           <div id="fish-overlay" class="absolute inset-0 pointer-events-none flex items-center justify-center p-3"></div>
         </div>
 
-        <!-- THANH MINI-GAME CĂNG DÂY (hiện rõ khi phase === 'reeling') -->
-        <div id="fish-minigame-bar" class="${fishingRuntime.phase==='reeling'?'':'hidden'} gold-frame rounded-xl p-3 space-y-2">
-          <div class="flex items-center justify-between text-xs font-mono">
-            <span class="text-cyan-300 font-bold">⚡ GIỮ DÂY TRONG VÙNG XANH! (Giữ nút bên dưới hoặc phím SPACE)</span>
-            <span id="fish-prog-txt" class="text-amber-300 font-bold">Tiến độ: 0%</span>
+        <!-- THANH MINI-GAME CĂNG DÂY THIẾT KẾ MỚI (hiện khi phase === 'reeling') -->
+        <div id="fish-minigame-bar" class="${fishingRuntime.phase==='reeling'?'':'hidden'} rounded-2xl p-3.5 bg-gradient-to-b from-[#0f1c2e] to-[#09101c] border-2 border-cyan-400/65 shadow-[0_0_28px_rgba(34,211,238,0.22)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span class="text-cyan-200 font-extrabold flex items-center gap-1.5">⚡ GIỮ DÂY TRONG VÙNG XANH <span class="text-[10px] font-normal text-slate-400">(Giữ chuột hoặc phím SPACE)</span></span>
+            <span id="fish-prog-txt" class="px-2 py-0.5 rounded bg-amber-950/70 border border-amber-400/50 text-amber-200 font-bold">Tiến độ: 0%</span>
           </div>
-          <div class="relative w-full h-7 rounded-lg bg-[#0a0f18] border border-white/15 overflow-hidden">
-            <div id="fish-safe-zone" class="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500/35 via-emerald-400/55 to-emerald-500/35 border-x-2 border-emerald-300" style="left:35%;width:28%"></div>
-            <div id="fish-tension-marker" class="absolute top-0 bottom-0 w-3 -ml-1.5 rounded bg-amber-300 shadow-[0_0_12px_#fbbf24] flex items-center justify-center text-[10px]" style="left:50%">🐟</div>
+          <!-- Thanh lực căng có vùng nguy hiểm 2 bên + vùng an toàn phát sáng -->
+          <div class="relative w-full h-9 rounded-xl bg-gradient-to-r from-rose-950/85 via-[#07101c] to-rose-950/85 border-2 border-white/15 overflow-hidden shadow-inner">
+            <div class="absolute inset-y-0 left-0 w-[14%] bg-rose-600/25 border-r border-rose-500/35"></div>
+            <div class="absolute inset-y-0 right-0 w-[14%] bg-rose-600/25 border-l border-rose-500/35"></div>
+            <div id="fish-safe-zone" class="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500/35 via-emerald-400/65 to-emerald-500/35 border-x-2 border-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.45)]" style="left:35%;width:28%"></div>
+            <div id="fish-tension-marker" class="absolute top-0.5 bottom-0.5 w-6 -ml-3 rounded-lg bg-gradient-to-b from-amber-200 to-amber-500 border border-white shadow-[0_0_14px_#fbbf24] flex items-center justify-center text-xs" style="left:50%">🐟</div>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden border border-white/10">
-            <div id="fish-prog-fill" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-75" style="width:0%"></div>
+          <!-- Thanh tiến độ kéo cá -->
+          <div class="space-y-1">
+            <div class="w-full h-3 rounded-full bg-slate-950 overflow-hidden border border-cyan-500/30 p-0.5">
+              <div id="fish-prog-fill" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300 transition-all duration-75 shadow-[0_0_10px_rgba(52,211,153,0.6)]" style="width:0%"></div>
+            </div>
           </div>
-          <div class="flex justify-center pt-1">
+          <div class="flex justify-center pt-0.5">
             <button id="btn-fish-reel"
               onmousedown="fishingRuntime.holding=true" onmouseup="fishingRuntime.holding=false" onmouseleave="fishingRuntime.holding=false"
               ontouchstart="event.preventDefault();fishingRuntime.holding=true" ontouchend="fishingRuntime.holding=false"
-              class="w-full sm:w-80 py-3 rounded-xl btn-primary text-sm font-extrabold tracking-wide active:scale-95">
-              🎣 GIỮ ĐỂ KÉO DÂY (HOLD / SPACE)
+              class="w-full sm:w-96 py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-emerald-400 to-amber-400 text-slate-950 text-sm font-black tracking-wide shadow-[0_0_24px_rgba(34,211,238,0.45)] hover:brightness-110 active:scale-95 transition select-none">
+              🎣 GIỮ ĐỂ KÉO CÁ LÊN (HOLD / SPACE)
             </button>
           </div>
         </div>
 
-        <!-- BẢNG ĐIỀU KHIỂN CẦN CÂU, MỒI & QUĂNG CẦN -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center panel rounded-xl p-3">
-          <div class="md:col-span-5 space-y-1.5">
-            <div class="text-[10px] font-mono uppercase text-slate-400">Cần Câu Đang Dùng</div>
+        <!-- BẢNG ĐIỀU KHIỂN CẦN CÂU, MỒI & THAO TÁC -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch rounded-2xl p-3.5 bg-gradient-to-br from-[#0e1424] to-[#0a0f1a] border border-white/12 shadow-lg">
+          <div class="md:col-span-5 flex flex-col justify-between gap-1.5 p-2.5 rounded-xl bg-black/35 border border-white/8">
+            <div class="flex items-center justify-between text-[10px] font-mono uppercase">
+              <span class="text-cyan-300 font-bold">🎋 Cần Câu Đang Dùng</span>
+              ${rod ? `<span class="text-slate-300">Bền ${rod.dur}/${rod.maxDur}</span>` : ''}
+            </div>
             ${G.fishing.rods.length === 0 ? `
-              <div class="text-xs text-rose-300">Chưa có cần câu! Mua nguyên liệu ở CH Tạp Hóa rồi vào [Chế Cần & Mồi].</div>
+              <div class="text-xs text-rose-300 leading-snug">Chưa có cần câu! Mua nguyên liệu tại <strong>Tiệm Tạp Hóa</strong> rồi bấm <strong>Chế Cần & Mồi</strong>.</div>
             ` : `
               <div class="flex gap-1.5">
-                <select onchange="G.fishing.activeRodId=this.value;saveToStorage();renderFishingModal(document.getElementById('modal-body'))" class="flex-1 bg-[#0a0d14] border border-white/15 rounded-lg px-2 py-1.5 text-xs text-amber-100">
-                  ${G.fishing.rods.map(r => `<option value="${r.uid}" ${r.uid===G.fishing.activeRodId?'selected':''}>[Cấp ${r.tier}] ${r.name} (Bền ${r.dur}/${r.maxDur})</option>`).join('')}
+                <select onchange="G.fishing.activeRodId=this.value;saveToStorage();renderFishingModal(document.getElementById('modal-body'))" class="flex-1 bg-[#0a0d16] border border-cyan-500/35 rounded-lg px-2 py-1.5 text-xs text-amber-100 font-medium">
+                  ${G.fishing.rods.map(r => `<option value="${r.uid}" ${r.uid===G.fishing.activeRodId?'selected':''}>[Cấp ${r.tier}] ${r.name} (${r.dur}/${r.maxDur})</option>`).join('')}
                 </select>
-                ${rod && rod.dur < rod.maxDur ? `<button onclick="repairActiveRod()" class="px-2.5 py-1 rounded-lg btn-act text-[11px] text-amber-300 shrink-0">🔧 Sửa</button>` : ''}
+                ${rod && rod.dur < rod.maxDur ? `<button onclick="repairActiveRod()" class="px-2.5 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-900/70 border border-amber-400/50 text-[11px] font-bold text-amber-200 shrink-0">🔧 Sửa</button>` : ''}
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-gradient-to-r ${rodDurCol}" style="width:${rodDurPct}%"></div>
               </div>
             `}
           </div>
-          <div class="md:col-span-4 space-y-1.5">
-            <div class="text-[10px] font-mono uppercase text-slate-400">Chọn Mồi Câu (Tùy chọn)</div>
-            <select onchange="G.fishing.selectedBait=this.value;saveToStorage()" class="w-full bg-[#0a0d14] border border-white/15 rounded-lg px-2 py-1.5 text-xs text-slate-200">
+
+          <div class="md:col-span-4 flex flex-col justify-between gap-1.5 p-2.5 rounded-xl bg-black/35 border border-white/8">
+            <div class="flex items-center justify-between text-[10px] font-mono uppercase">
+              <span class="text-emerald-300 font-bold">🪱 Mồi Câu (Tùy chọn)</span>
+              ${selBait ? `<span class="text-amber-300">+${Math.round((selBait.baitBonus||0)*100)}% Hiếm</span>` : '<span class="text-slate-500">Cơ bản</span>'}
+            </div>
+            <select onchange="G.fishing.selectedBait=this.value;saveToStorage();renderFishingModal(document.getElementById('modal-body'))" class="w-full bg-[#0a0d16] border border-emerald-500/30 rounded-lg px-2 py-1.5 text-xs text-slate-100">
               <option value="" ${!G.fishing.selectedBait?'selected':''}>Không dùng mồi (Cơ bản)</option>
               ${['basic_bait','fine_bait','rift_bait'].map(bid => `<option value="${bid}" ${G.fishing.selectedBait===bid?'selected':''} ${countMat(bid)<=0?'disabled':''}>${MATERIALS[bid].name} (Có: ${countMat(bid)})</option>`).join('')}
             </select>
+            <div class="text-[10px] text-slate-400 font-mono">Mồi xịn giúp cá cắn nhanh & tăng tỉ lệ cá lớn nuốt mồi!</div>
           </div>
-          <div class="md:col-span-3 flex flex-col gap-1.5">
+
+          <div class="md:col-span-3 flex flex-col justify-center gap-1.5">
             ${fishingRuntime.phase === 'idle' || fishingRuntime.phase === 'caught' ? `
-              <button onclick="startFishingCast()" class="w-full py-2.5 rounded-xl btn-primary text-xs font-extrabold" ${(!rod || rod.dur<=0)?'disabled':''}>🎣 Quăng Cần (1 AP · -6 STA)</button>
+              <button onclick="startFishingCast()" class="w-full h-full min-h-[54px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 text-xs font-black tracking-wide shadow-[0_0_20px_rgba(251,191,36,0.35)] hover:brightness-110 active:scale-95 transition disabled:opacity-40" ${(!rod || rod.dur<=0)?'disabled':''}>
+                🎣 QUĂNG CẦN NGAY
+                <div class="text-[10px] font-mono font-bold opacity-80 mt-0.5">1 AP · -6 STA</div>
+              </button>
             ` : fishingRuntime.phase === 'bite' ? `
-              <button onclick="hookBitingFish()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-400 text-slate-950 font-extrabold text-xs animate-pulse shadow-lg">⚡ GIẬT CẦN NGAY!</button>
+              <button onclick="hookBitingFish()" class="w-full h-full min-h-[54px] py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-400 via-lime-300 to-amber-400 text-slate-950 font-black text-xs animate-pulse shadow-[0_0_28px_rgba(52,211,153,0.7)]">
+                ⚡ GIẬT CẦN NGAY!
+                <div class="text-[10px] font-mono font-bold opacity-85 mt-0.5">Bấm nhanh / SPACE</div>
+              </button>
             ` : `
-              <button onclick="cancelFishingCast()" class="w-full py-2 rounded-xl btn-act text-xs text-rose-300">✖ Thu Dây</button>
+              <button onclick="cancelFishingCast()" class="w-full h-full min-h-[54px] py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/50 text-xs font-bold text-rose-200 transition">✖ Thu Dây Lại</button>
             `}
           </div>
         </div>
@@ -18155,9 +18360,16 @@ function renderFishingModal(el) {
         const slice = filtered.slice((page - 1) * perPage, page * perPage);
         return `
         <div class="space-y-2.5">
+          <!-- Thanh tiến độ Sổ Sưu Tầm -->
+          <div class="p-2.5 rounded-xl bg-[#0c1220] border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span class="text-amber-200 font-bold">🏆 Tiến độ Sổ Cá Hoang Nguyên: ${caughtCount}/${FISH_DB.length} loài (${codexPct}%)</span>
+            <div class="w-40 sm:w-56 h-2 rounded-full bg-slate-900 overflow-hidden border border-white/10">
+              <div class="h-full bg-gradient-to-r from-amber-500 to-yellow-300" style="width:${codexPct}%"></div>
+            </div>
+          </div>
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <input type="text" value="${esc(fishingRuntime.codexSearch || '')}" oninput="fishingRuntime.codexSearch=this.value;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))" placeholder="🔍 Tìm tên cá đã câu..." class="flex-1 min-w-[140px] bg-[#0a0d14] border border-white/15 rounded-lg px-2.5 py-1 text-xs text-slate-100"/>
-            <select onchange="fishingRuntime.codexRegion=this.value;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))" class="bg-[#0a0d14] border border-white/15 rounded-lg px-2 py-1 text-xs text-slate-200">
+            <input type="text" value="${esc(fishingRuntime.codexSearch || '')}" oninput="fishingRuntime.codexSearch=this.value;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))" placeholder="🔍 Tìm tên cá đã câu..." class="flex-1 min-w-[140px] bg-[#0a0d14] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"/>
+            <select onchange="fishingRuntime.codexRegion=this.value;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))" class="bg-[#0a0d14] border border-white/15 rounded-lg px-2 py-1.5 text-xs text-slate-200">
               <option value="all" ${fReg==='all'?'selected':''}>Mọi vùng nước</option>
               <option value="frontier" ${fReg==='frontier'?'selected':''}>Biên Ải</option>
               <option value="mistwood" ${fReg==='mistwood'?'selected':''}>Rừng Sương Mù</option>
@@ -18165,27 +18377,27 @@ function renderFishingModal(el) {
               <option value="portcity" ${fReg==='portcity'?'selected':''}>Thành Thương Cảng</option>
               <option value="abyss" ${fReg==='abyss'?'selected':''}>Vực Thẳm Hắc Ảnh</option>
             </select>
-            <select onchange="fishingRuntime.codexRarity=this.value;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))" class="bg-[#0a0d14] border border-white/15 rounded-lg px-2 py-1 text-xs text-slate-200">
+            <select onchange="fishingRuntime.codexRarity=this.value;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))" class="bg-[#0a0d14] border border-white/15 rounded-lg px-2 py-1.5 text-xs text-slate-200">
               <option value="all" ${fRar==='all'?'selected':''}>Mọi độ hiếm</option>
               <option value="common" ${fRar==='common'?'selected':''}>Thường</option>
               <option value="rare" ${fRar==='rare'?'selected':''}>Hiếm</option>
               <option value="epic" ${fRar==='epic'?'selected':''}>Sử Thi</option>
               <option value="legendary" ${fRar==='legendary'?'selected':''}>Huyền Thoại</option>
             </select>
-            <label class="flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0a0d14] border border-white/15 cursor-pointer text-[11px]"><input type="checkbox" ${onlyCaught?'checked':''} onchange="fishingRuntime.codexOnlyCaught=this.checked;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))"/> Đã câu</label>
+            <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0a0d14] border border-white/15 cursor-pointer text-[11px]"><input type="checkbox" ${onlyCaught?'checked':''} onchange="fishingRuntime.codexOnlyCaught=this.checked;fishingRuntime.codexPage=1;renderFishingModal(document.getElementById('modal-body'))"/> Đã câu</label>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[50vh] overflow-y-auto pr-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[48vh] overflow-y-auto pr-1">
             ${slice.length === 0 ? '<div class="col-span-full text-center text-slate-500 py-8 text-xs">Không tìm thấy loài cá nào khớp bộ lọc.</div>' : slice.map(f => {
               const rec = G.fishing.codex[f.id];
               const rar = FISH_RARITIES[f.rarity];
-              return `<div class="p-2.5 rounded-xl bg-[#0e0f18] border ${rec ? rar.border : 'border-white/8 opacity-70'} flex items-center gap-2.5">
-                <div class="w-16 h-14 rounded-lg bg-black/40 border border-white/8 flex items-center justify-center shrink-0">
-                  ${renderFishSVG(f, 48, !rec)}
+              return `<div class="p-2.5 rounded-xl bg-gradient-to-br from-[#101524] to-[#0a0e18] border ${rec ? rar.border : 'border-white/8 opacity-70'} flex items-center gap-2.5 hover:border-cyan-400/50 transition">
+                <div class="w-16 h-14 rounded-lg bg-black/50 border border-white/10 flex items-center justify-center shrink-0 shadow-inner">
+                  ${renderFishSVG(f, 50, !rec)}
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-1">
                     <span class="font-bold text-xs truncate" style="color:${rec ? rar.color : '#64748b'}">${rec ? f.name : '???'}</span>
-                    <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-black/50 shrink-0" style="color:${rar.color}">${rar.label}</span>
+                    <span class="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-black/60 shrink-0" style="color:${rar.color}">${rar.label}</span>
                   </div>
                   <div class="text-[10px] text-slate-400 mt-0.5 line-clamp-2">${rec ? f.lore : `Vùng: ${f.regions.map(r=>REGIONS[r]?.name.replace('Thị Trấn ','').replace('Thành ','')).join(', ')} · Lv.${f.reqLv} · Cần Cấp ${f.reqRod}`}</div>
                   ${rec ? `<div class="text-[10px] font-mono text-emerald-300 mt-1">Đã câu: ${rec.count} · Kỷ lục: ${rec.maxKg}kg · ~${f.val}B</div>` : ''}
@@ -18203,25 +18415,36 @@ function renderFishingModal(el) {
           </div>
         </div>`;
       })() : `
-        <div class="space-y-2 max-h-[58vh] overflow-y-auto pr-1">
-          ${bagFish.length === 0 ? '<div class="text-center text-slate-500 py-8 text-xs">Giỏ cá đang trống. Hãy ra bờ nước quăng cần ngay!</div>' : bagFish.map(f => {
-            const tpl = FISH_DB.find(x => x.id === f.fishId);
-            const rar = FISH_RARITIES[f.rarity] || FISH_RARITIES.common;
-            const sellP = Math.max(1, Math.round((f.val || 8) * getSellRate()));
-            return `<div class="p-2.5 rounded-xl bg-[#0e0f18] border ${rar.border} flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-16 h-12 rounded bg-black/40 flex items-center justify-center shrink-0">${tpl ? renderFishSVG(tpl, 42, false) : '🐟'}</div>
-                <div class="min-w-0">
-                  <div class="font-bold text-xs" style="color:${rar.color}">${f.name} <span class="font-mono text-[10px] text-slate-300">(${f.kg}kg)</span></div>
-                  <div class="text-[10px] font-mono text-slate-400">${rar.label} · Nặng ${f.wt}kg · Giá bán: ~${sellP} Bạc</div>
+        <div class="space-y-2.5">
+          ${bagFish.length > 0 ? `
+            <div class="p-2.5 rounded-xl bg-[#0c1420] border border-emerald-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-mono text-emerald-200">🧺 Giỏ đang có <strong>${bagFish.length}</strong> con · Tổng giá trị bán: <strong class="text-amber-300">~${bagTotalVal.toLocaleString()} Bạc</strong></span>
+              <div class="flex gap-1.5">
+                <button onclick="sellAllFishInBag(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-[11px] font-bold text-slate-200">💰 Bán Cá Thường</button>
+                <button onclick="sellAllFishInBag(false)" class="px-2.5 py-1 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-slate-950 text-[11px] font-extrabold">💰 Bán Tất Cả (+${bagTotalVal.toLocaleString()}B)</button>
+              </div>
+            </div>
+          ` : ''}
+          <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
+            ${bagFish.length === 0 ? '<div class="text-center text-slate-500 py-10 text-xs">🧺 Giỏ cá đang trống. Hãy ra bờ nước quăng cần ngay!</div>' : bagFish.map(f => {
+              const tpl = FISH_DB.find(x => x.id === f.fishId);
+              const rar = FISH_RARITIES[f.rarity] || FISH_RARITIES.common;
+              const sellP = Math.max(1, Math.round((f.val || 8) * getSellRate()));
+              return `<div class="p-2.5 rounded-xl bg-gradient-to-r from-[#0e1320] to-[#0a0e18] border ${rar.border} flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-16 h-12 rounded-lg bg-black/50 border border-white/8 flex items-center justify-center shrink-0">${tpl ? renderFishSVG(tpl, 44, false) : '🐟'}</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-xs" style="color:${rar.color}">${f.name} <span class="font-mono text-[10px] text-slate-300">(${f.kg}kg)</span></div>
+                    <div class="text-[10px] font-mono text-slate-400">${rar.label} · Nặng ${f.wt}kg · Giá bán: ~${sellP} Bạc</div>
+                  </div>
                 </div>
-              </div>
-              <div class="flex gap-1.5 shrink-0">
-                <button onclick="sellFishItem('${f.uid}')" class="px-2.5 py-1 rounded-lg btn-act text-[11px] text-amber-300">💰 Bán (+${sellP}B)</button>
-                <button onclick="feedFishToPet('${f.uid}')" class="px-2.5 py-1 rounded-lg btn-act text-[11px] text-emerald-300">🐾 Cho Pet Ăn</button>
-              </div>
-            </div>`;
-          }).join('')}
+                <div class="flex gap-1.5 shrink-0">
+                  <button onclick="sellFishItem('${f.uid}')" class="px-2.5 py-1 rounded-lg bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 text-[11px] font-bold text-amber-200">💰 Bán (+${sellP}B)</button>
+                  <button onclick="feedFishToPet('${f.uid}')" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-[11px] font-bold text-emerald-200">🐾 Cho Pet Ăn</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
         </div>
       `}
     </div>`;
@@ -18463,157 +18686,256 @@ function startFishingCanvasLoop() {
     fishingRuntime.t += dt;
     const t = fishingRuntime.t;
     const W = canvas.width, H = canvas.height;
-    const waterY = 148;
+    const waterY = 158;
     const period = G.world.period; // 0 Sáng, 1 Chiều, 2 Đêm
     const wt = REGIONS[G.player.loc]?.waterType || 'river';
     const rod = getActiveRod();
 
-    // 1. Bầu trời đổi màu theo buổi
+    // 1. Bầu trời đa tầng chuyển sắc mượt + cực quang (Vực Thẳm)
     const skyGrad = ctx.createLinearGradient(0, 0, 0, waterY);
-    if (period === 0) { skyGrad.addColorStop(0, '#1e3a5f'); skyGrad.addColorStop(0.6, '#38bdf8'); skyGrad.addColorStop(1, '#fde68a'); }
-    else if (period === 1) { skyGrad.addColorStop(0, '#2e1a36'); skyGrad.addColorStop(0.55, '#b45309'); skyGrad.addColorStop(1, '#fb923c'); }
-    else { skyGrad.addColorStop(0, '#070916'); skyGrad.addColorStop(0.65, '#131632'); skyGrad.addColorStop(1, '#1e1b3a'); }
+    if (wt === 'rift') {
+      skyGrad.addColorStop(0, '#090314'); skyGrad.addColorStop(0.55, '#240b4c'); skyGrad.addColorStop(1, '#4c1d95');
+    } else if (period === 0) {
+      skyGrad.addColorStop(0, '#0f294a'); skyGrad.addColorStop(0.5, '#2589bd'); skyGrad.addColorStop(0.85, '#7dd3fc'); skyGrad.addColorStop(1, '#fef08a');
+    } else if (period === 1) {
+      skyGrad.addColorStop(0, '#1e1136'); skyGrad.addColorStop(0.45, '#9a3412'); skyGrad.addColorStop(0.8, '#ea580c'); skyGrad.addColorStop(1, '#fde047');
+    } else {
+      skyGrad.addColorStop(0, '#040611'); skyGrad.addColorStop(0.55, '#0f1736'); skyGrad.addColorStop(1, '#1e2752');
+    }
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, waterY);
 
-    // Mặt trời / Trăng & Sao ban đêm
+    // Mặt trời / Trăng có hào quang + sao trời lấp lánh
+    const celestialX = period === 2 ? 610 : (period === 0 ? 580 : 635);
+    const celestialY = period === 2 ? 48 : (period === 0 ? 54 : 112);
+    const halo = ctx.createRadialGradient(celestialX, celestialY, 8, celestialX, celestialY, 78);
     if (period === 2) {
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(620, 46, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0c0f24';
-      ctx.beginPath(); ctx.arc(628, 42, 16, 0, Math.PI * 2); ctx.fill();
-      for (let i = 0; i < 24; i++) {
-        const sx = (i * 97 + 30) % W, sy = (i * 43 + 12) % 95;
-        const al = 0.35 + 0.55 * Math.abs(Math.sin(t * 1.6 + i));
-        ctx.fillStyle = `rgba(255,250,220,${al.toFixed(2)})`;
-        ctx.fillRect(sx, sy, 2, 2);
+      halo.addColorStop(0, 'rgba(254,249,195,0.42)'); halo.addColorStop(1, 'transparent');
+      ctx.fillStyle = halo; ctx.fillRect(celestialX - 80, celestialY - 80, 160, 160);
+      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(celestialX, celestialY, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0c132e'; ctx.beginPath(); ctx.arc(celestialX + 7, celestialY - 4, 15, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 38; i++) {
+        const sx = (i * 97 + 23) % W, sy = (i * 37 + 10) % 108;
+        const al = 0.25 + 0.7 * Math.abs(Math.sin(t * 1.9 + i * 0.7));
+        ctx.fillStyle = i % 5 === 0 ? `rgba(186,230,253,${al.toFixed(2)})` : `rgba(255,250,220,${al.toFixed(2)})`;
+        ctx.fillRect(sx, sy, i % 7 === 0 ? 2.5 : 1.6, i % 7 === 0 ? 2.5 : 1.6);
       }
     } else {
-      ctx.fillStyle = period === 0 ? 'rgba(254,240,138,0.85)' : 'rgba(251,146,60,0.85)';
-      ctx.beginPath(); ctx.arc(period === 0 ? 590 : 640, period === 0 ? 52 : 98, 22, 0, Math.PI * 2); ctx.fill();
+      halo.addColorStop(0, period === 0 ? 'rgba(254,240,138,0.65)' : 'rgba(251,146,60,0.7)');
+      halo.addColorStop(1, 'transparent');
+      ctx.fillStyle = halo; ctx.fillRect(celestialX - 80, celestialY - 80, 160, 160);
+      ctx.fillStyle = period === 0 ? '#fef9c3' : '#fdba74';
+      ctx.beginPath(); ctx.arc(celestialX, celestialY, 20, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Mây trôi nhẹ
-    ctx.fillStyle = period === 2 ? 'rgba(148,163,184,0.12)' : 'rgba(255,255,255,0.22)';
-    for (let i = 0; i < 4; i++) {
-      const cx = ((i * 220 + t * (reducedFx ? 2 : 12)) % (W + 140)) - 70;
-      const cy = 28 + (i % 2) * 26;
-      ctx.beginPath(); ctx.ellipse(cx, cy, 44, 13, 0, 0, Math.PI * 2); ctx.ellipse(cx + 22, cy - 5, 28, 11, 0, 0, Math.PI * 2); ctx.fill();
+    // Mây nhiều lớp bồng bềnh
+    ctx.fillStyle = period === 2 ? 'rgba(148,163,184,0.10)' : (period === 1 ? 'rgba(254,215,170,0.22)' : 'rgba(255,255,255,0.28)');
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 195 + t * (reducedFx ? 2 : 9 + (i % 2) * 4)) % (W + 160)) - 80;
+      const cy = 26 + (i % 3) * 20;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 46, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 22, cy - 6, 30, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - 20, cy - 3, 24, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Núi / Rừng xa
-    ctx.fillStyle = wt === 'rift' ? '#1c1030' : wt === 'swamp' ? '#1a2419' : '#16202e';
-    ctx.beginPath(); ctx.moveTo(0, waterY); ctx.lineTo(140, 102); ctx.lineTo(290, 130); ctx.lineTo(460, 88); ctx.lineTo(630, 126); ctx.lineTo(W, 96); ctx.lineTo(W, waterY); ctx.closePath(); ctx.fill();
+    // 2 lớp dãy núi & rừng cây xa-gần tạo chiều sâu
+    ctx.fillStyle = wt === 'rift' ? '#1a0c30' : wt === 'swamp' ? '#132016' : (period === 1 ? '#3b1d28' : '#132136');
+    ctx.beginPath();
+    ctx.moveTo(0, waterY); ctx.lineTo(110, 100); ctx.lineTo(230, 126); ctx.lineTo(390, 78); ctx.lineTo(540, 118); ctx.lineTo(680, 86); ctx.lineTo(W, 110); ctx.lineTo(W, waterY);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = wt === 'rift' ? '#120721' : wt === 'swamp' ? '#0e1911' : (period === 1 ? '#23111c' : '#0c1626');
+    ctx.beginPath();
+    ctx.moveTo(0, waterY); ctx.lineTo(90, 126); ctx.lineTo(260, 140); ctx.lineTo(440, 116); ctx.lineTo(600, 138); ctx.lineTo(W, 120); ctx.lineTo(W, waterY);
+    ctx.closePath(); ctx.fill();
 
-    // 2. Mặt nước đổi tông theo vùng (sông / hồ / đầm / biển / Vết Nứt)
+    // 2. Mặt nước đổi tông theo vùng + ánh trăng/mặt trời phản chiếu lấp lánh
     const wGrad = ctx.createLinearGradient(0, waterY, 0, H);
-    if (wt === 'swamp') { wGrad.addColorStop(0, '#1e3a24'); wGrad.addColorStop(1, '#0b1910'); }
-    else if (wt === 'rift') { wGrad.addColorStop(0, '#2e1065'); wGrad.addColorStop(1, '#090514'); }
-    else if (wt === 'sea') { wGrad.addColorStop(0, '#0c4a6e'); wGrad.addColorStop(1, '#082032'); }
-    else if (wt === 'lake') { wGrad.addColorStop(0, '#0f4c5c'); wGrad.addColorStop(1, '#07222b'); }
-    else { wGrad.addColorStop(0, '#134e6f'); wGrad.addColorStop(1, '#091f2e'); }
+    if (wt === 'swamp') { wGrad.addColorStop(0, '#1e3f24'); wGrad.addColorStop(0.5, '#112917'); wGrad.addColorStop(1, '#07120a'); }
+    else if (wt === 'rift') { wGrad.addColorStop(0, '#3b1078'); wGrad.addColorStop(0.5, '#1e0842'); wGrad.addColorStop(1, '#080314'); }
+    else if (wt === 'sea') { wGrad.addColorStop(0, '#0e5c8a'); wGrad.addColorStop(0.5, '#093452'); wGrad.addColorStop(1, '#041624'); }
+    else if (wt === 'lake') { wGrad.addColorStop(0, '#0f6070'); wGrad.addColorStop(0.5, '#0a3a47'); wGrad.addColorStop(1, '#041a21'); }
+    else { wGrad.addColorStop(0, '#145b82'); wGrad.addColorStop(0.5, '#0b3550'); wGrad.addColorStop(1, '#051826'); }
     ctx.fillStyle = wGrad;
     ctx.fillRect(0, waterY, W, H - waterY);
 
-    // 3 lớp sóng chuyển động
-    for (let layer = 0; layer < 3; layer++) {
-      ctx.strokeStyle = wt === 'rift' ? `rgba(192,132,252,${0.22 - layer*0.05})` : wt === 'swamp' ? `rgba(132,204,22,${0.2 - layer*0.05})` : `rgba(186,230,253,${0.24 - layer*0.06})`;
-      ctx.lineWidth = 1.6;
+    // Vệt ánh sáng phản chiếu lung linh dưới mặt trăng/mặt trời
+    for (let i = 0; i < 16; i++) {
+      const ry = waterY + 6 + i * 8;
+      const rw = Math.max(8, (48 - i * 2.2) + Math.sin(t * 3 + i) * 7);
+      const rx = celestialX - rw / 2 + Math.sin(t * 2.2 + i * 0.9) * 6;
+      ctx.fillStyle = period === 2 ? `rgba(254,249,195,${(0.24 - i * 0.012).toFixed(2)})`
+        : period === 1 ? `rgba(253,186,116,${(0.30 - i * 0.014).toFixed(2)})`
+        : `rgba(254,249,195,${(0.26 - i * 0.013).toFixed(2)})`;
+      ctx.fillRect(Math.round(rx), ry, Math.round(rw), 2.5);
+    }
+
+    // 4 lớp sóng chuyển động mềm mại
+    for (let layer = 0; layer < 4; layer++) {
+      ctx.strokeStyle = wt === 'rift' ? `rgba(216,180,254,${0.25 - layer*0.05})` : wt === 'swamp' ? `rgba(163,230,53,${0.22 - layer*0.04})` : `rgba(186,230,253,${0.26 - layer*0.05})`;
+      ctx.lineWidth = layer === 0 ? 1.8 : 1.3;
       ctx.beginPath();
-      const baseY = waterY + 18 + layer * 34;
-      for (let x = 0; x <= W; x += 18) {
-        const y = baseY + Math.sin(x * 0.025 + t * (1.8 + layer * 0.5) + layer * 2) * (3.5 + layer);
+      const baseY = waterY + 14 + layer * 30;
+      for (let x = 0; x <= W; x += 16) {
+        const y = baseY + Math.sin(x * 0.024 + t * (1.7 + layer * 0.45) + layer * 1.9) * (3 + layer * 0.9);
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
     }
 
-    // Hiệu ứng vùng đặc biệt (sương mù / bong bóng độc / tia tím Vết Nứt)
+    // Hiệu ứng đặc trưng vùng & đom đóm ban đêm
     if (!reducedFx) {
       if (wt === 'rift') {
-        ctx.strokeStyle = 'rgba(232,121,249,0.35)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(520, 20); ctx.lineTo(505, 62); ctx.lineTo(528, 95); ctx.lineTo(510, 140); ctx.stroke();
+        ctx.strokeStyle = 'rgba(232,121,249,0.45)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(520, 18); ctx.lineTo(504, 62); ctx.lineTo(528, 96); ctx.lineTo(510, 148); ctx.stroke();
       } else if (wt === 'swamp') {
-        ctx.fillStyle = 'rgba(163,230,53,0.35)';
-        for (let i = 0; i < 6; i++) {
-          const bx = 260 + i * 80, by = H - ((t * 22 + i * 35) % 110);
-          ctx.beginPath(); ctx.arc(bx, by, 3 + (i % 3), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(163,230,53,0.42)';
+        for (let i = 0; i < 8; i++) {
+          const bx = 250 + i * 68, by = H - ((t * 24 + i * 33) % 125);
+          ctx.beginPath(); ctx.arc(bx, by, 2.5 + (i % 3), 0, Math.PI * 2); ctx.fill();
         }
       } else if (wt === 'lake') {
-        ctx.fillStyle = 'rgba(209,250,229,0.08)';
-        ctx.fillRect(0, waterY - 14, W, 24);
+        ctx.fillStyle = 'rgba(209,250,229,0.09)';
+        ctx.fillRect(0, waterY - 12, W, 22);
+      }
+      if (period === 2 || wt === 'lake') {
+        for (let i = 0; i < 10; i++) {
+          const fx = (40 + i * 74 + Math.sin(t * 0.9 + i) * 26) % W;
+          const fy = 95 + Math.cos(t * 1.3 + i * 1.7) * 38;
+          const fa = 0.3 + 0.65 * Math.abs(Math.sin(t * 2.6 + i));
+          ctx.fillStyle = `rgba(253,224,71,${fa.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(fx, fy, 2, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
-    // 3. Bờ đất, đá & cây lau ven nước bên trái
-    ctx.fillStyle = '#1b1a24';
-    ctx.beginPath(); ctx.moveTo(0, waterY - 8); ctx.quadraticCurveTo(135, waterY - 14, 215, waterY + 26); ctx.lineTo(180, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#d4a853'; ctx.globalAlpha = 0.25; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
-    // Lau sậy đung đưa
-    ctx.strokeStyle = wt === 'swamp' ? '#4d7c0f' : '#2f6f4e'; ctx.lineWidth = 2;
+    // 3. Bờ đất & CẦU GỖ BẾN CÂU CHI TIẾT + ĐÈN LỒNG PHÁT SÁNG
+    // Cột gỗ cắm xuống nước
+    ctx.fillStyle = '#3b2110';
+    [44, 112, 182].forEach(px => {
+      ctx.fillRect(px, waterY - 2, 10, 62);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(px + 6, waterY - 2, 4, 62);
+      ctx.fillStyle = '#3b2110';
+    });
+    // Sàn cầu gỗ nhiều ván
+    ctx.fillStyle = '#5c3419';
+    ctx.fillRect(0, waterY - 10, 206, 12);
+    ctx.fillStyle = '#7c4722';
+    for (let px = 4; px < 200; px += 18) ctx.fillRect(px, waterY - 10, 15, 5);
+    ctx.fillStyle = '#291509';
+    ctx.fillRect(0, waterY + 2, 206, 3);
+    // Cọc treo đèn lồng đầu cầu gỗ + ánh sáng vàng ấm phản chiếu xuống nước
+    const lanX = 194, lanY = waterY - 34 + Math.sin(t * 2.2) * 1.5;
+    ctx.fillStyle = '#45230e';
+    ctx.fillRect(184, waterY - 46, 5, 38);
+    ctx.fillRect(184, waterY - 46, 14, 4);
+    const lanGlow = ctx.createRadialGradient(lanX, lanY, 2, lanX, lanY, 44);
+    lanGlow.addColorStop(0, 'rgba(251,191,36,0.55)');
+    lanGlow.addColorStop(1, 'transparent');
+    ctx.fillStyle = lanGlow; ctx.fillRect(lanX - 46, lanY - 46, 92, 92);
+    ctx.fillStyle = '#f59e0b'; ctx.fillRect(lanX - 4, lanY - 5, 8, 10);
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(lanX - 2, lanY - 3, 4, 6);
+    // Phản chiếu ánh đèn xuống nước
+    ctx.fillStyle = 'rgba(251,191,36,0.18)';
+    ctx.fillRect(lanX - 10 + Math.sin(t * 3) * 3, waterY + 12, 20, 4);
+    ctx.fillRect(lanX - 7 - Math.sin(t * 2.5) * 3, waterY + 22, 14, 3);
+    // Lau sậy đung đưa ven bờ trái
+    ctx.strokeStyle = wt === 'swamp' ? '#65a30d' : '#15803d'; ctx.lineWidth = 2.2;
     for (let i = 0; i < 6; i++) {
-      const rx = 28 + i * 16, sway = Math.sin(t * 2 + i) * 4;
-      ctx.beginPath(); ctx.moveTo(rx, waterY + 22); ctx.quadraticCurveTo(rx + sway, waterY - 4, rx + sway * 1.4, waterY - 26); ctx.stroke();
+      const rx = 14 + i * 13, sway = Math.sin(t * 2.1 + i) * 4.5;
+      ctx.beginPath(); ctx.moveTo(rx, waterY - 8); ctx.quadraticCurveTo(rx + sway, waterY - 32, rx + sway * 1.4, waterY - 52); ctx.stroke();
     }
 
-    // 4. Nhân vật ngồi câu & Cần câu cong theo lực căng
-    const angX = 132, angY = waterY - 4;
-    ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath(); ctx.arc(angX, angY - 26, 9, 0, Math.PI * 2); ctx.fill(); // Đầu
-    ctx.fillStyle = '#334155';
-    ctx.beginPath(); ctx.roundRect(angX - 10, angY - 16, 20, 26, 5); ctx.fill(); // Thân
-    ctx.fillStyle = '#d4a853';
-    ctx.beginPath(); ctx.moveTo(angX - 14, angY - 31); ctx.lineTo(angX + 14, angY - 31); ctx.lineTo(angX, angY - 40); ctx.closePath(); ctx.fill(); // Nón lá/mũ lữ khách
+    // 4. NHÂN VẬT CHÍNH CHỦ (SPRITE PIXEL ART) + CẦN CÂU CONG THEO LỰC CĂNG
+    const angX = 136, angY = waterY - 10;
+    const heroSprite = (typeof CombatPixelStage !== 'undefined' && typeof CombatPixelStage.getAnimeCharImage === 'function')
+      ? CombatPixelStage.getAnimeCharImage({ isPlayer: true, race: G?.player?.race || 'human', gender: G?.player?.gender || 'male' })
+      : null;
+    if (heroSprite && heroSprite.complete && heroSprite.naturalWidth > 0) {
+      const drawH = 66;
+      const drawW = Math.round(drawH * (heroSprite.naturalWidth / Math.max(1, heroSprite.naturalHeight)));
+      const bobH = Math.round(Math.sin(t * 2.4) * 1.5);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(heroSprite, Math.round(angX - drawW / 2), Math.round(angY - drawH + 5 + bobH), drawW, drawH);
+      ctx.restore();
+    } else {
+      // Fallback pixel art lữ khách sắc nét
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(angX - 10, angY - 24, 20, 24);
+      ctx.fillStyle = '#0f766e'; ctx.fillRect(angX - 8, angY - 22, 16, 18);
+      ctx.fillStyle = '#fde68a'; ctx.fillRect(angX - 7, angY - 35, 14, 12);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(angX + 1, angY - 31, 2, 2);
+      ctx.fillStyle = '#d97706'; ctx.fillRect(angX - 13, angY - 39, 26, 4); ctx.fillRect(angX - 8, angY - 43, 16, 4);
+    }
 
-    const tensionBend = fishingRuntime.phase === 'reeling' ? (fishingRuntime.tension / 100) * 34 : (fishingRuntime.phase === 'bite' ? 18 : 4);
-    const tipX = angX + 108, tipY = angY - 68 + tensionBend;
+    const tensionBend = fishingRuntime.phase === 'reeling' ? (fishingRuntime.tension / 100) * 38 : (fishingRuntime.phase === 'bite' ? 20 : 5);
+    const tipX = angX + 120, tipY = angY - 76 + tensionBend;
     if (rod?.aura) {
-      ctx.strokeStyle = rod.aura; ctx.lineWidth = 6; ctx.globalAlpha = 0.28;
-      ctx.beginPath(); ctx.moveTo(angX + 8, angY - 8); ctx.quadraticCurveTo(angX + 64, angY - 56, tipX, tipY); ctx.stroke();
+      ctx.strokeStyle = rod.aura; ctx.lineWidth = 7; ctx.globalAlpha = 0.32;
+      ctx.beginPath(); ctx.moveTo(angX + 12, angY - 18); ctx.quadraticCurveTo(angX + 74, angY - 68, tipX, tipY); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = rod?.color || '#84cc16'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(angX + 8, angY - 8); ctx.quadraticCurveTo(angX + 64, angY - 56, tipX, tipY); ctx.stroke();
+    ctx.strokeStyle = rod?.color || '#a3e635'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(angX + 12, angY - 18); ctx.quadraticCurveTo(angX + 74, angY - 68, tipX, tipY); ctx.stroke();
 
-    // 5. Bóng cá bơi dưới nước khi chờ cắn câu
-    if (fishingRuntime.phase === 'waiting' || fishingRuntime.phase === 'bite') {
-      fishingRuntime.shadows.forEach(s => {
-        s.x += s.vx;
-        if (Math.abs(s.x - fishingRuntime.bobberX) > 75) s.vx *= -1;
-        ctx.fillStyle = 'rgba(2,6,23,0.42)';
-        ctx.beginPath(); ctx.ellipse(s.x, s.y, s.sz, s.sz * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    // 5. Bóng cá bơi lượn CÓ THÂN & VÂY ĐUÔI VẪY dưới mặt nước
+    if (fishingRuntime.phase === 'waiting' || fishingRuntime.phase === 'bite' || fishingRuntime.phase === 'reeling') {
+      fishingRuntime.shadows.forEach((s, si) => {
+        s.x += s.vx * (fishingRuntime.phase === 'bite' ? 1.8 : 1);
+        if (Math.abs(s.x - fishingRuntime.bobberX) > 85) s.vx *= -1;
+        const dir = s.vx >= 0 ? 1 : -1;
+        const tailWag = Math.sin(t * 8 + si) * 4;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.scale(dir, 1);
+        ctx.fillStyle = 'rgba(2,6,23,0.48)';
+        ctx.beginPath(); ctx.ellipse(0, 0, s.sz, s.sz * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-s.sz * 0.8, 0); ctx.lineTo(-s.sz * 1.45, -s.sz * 0.35 + tailWag); ctx.lineTo(-s.sz * 1.45, s.sz * 0.35 + tailWag); ctx.closePath(); ctx.fill();
+        ctx.restore();
       });
     }
 
-    // 6. Dây câu & Phao
+    // 6. Dây câu, Phao phát sáng & hiệu ứng cắn câu [!]
     if (fishingRuntime.phase !== 'idle') {
       if (fishingRuntime.phase === 'casting') fishingRuntime.castProg = Math.min(1, fishingRuntime.castProg + dt * 2.1);
-      const bx = fishingRuntime.phase === 'casting' ? tipX + (fishingRuntime.bobberX - tipX) * fishingRuntime.castProg : fishingRuntime.bobberX + (fishingRuntime.phase === 'reeling' ? Math.sin(t * 14) * 14 : 0);
+      const bx = fishingRuntime.phase === 'casting' ? tipX + (fishingRuntime.bobberX - tipX) * fishingRuntime.castProg : fishingRuntime.bobberX + (fishingRuntime.phase === 'reeling' ? Math.sin(t * 15) * 16 : 0);
       const byBase = fishingRuntime.phase === 'casting'
-        ? tipY + (fishingRuntime.bobberY - tipY) * fishingRuntime.castProg - Math.sin(fishingRuntime.castProg * Math.PI) * 65
-        : fishingRuntime.bobberY + (fishingRuntime.phase === 'bite' ? 9 + Math.sin(t * 25) * 4 : Math.sin(t * 3.5) * 2.5);
+        ? tipY + (fishingRuntime.bobberY - tipY) * fishingRuntime.castProg - Math.sin(fishingRuntime.castProg * Math.PI) * 68
+        : fishingRuntime.bobberY + (fishingRuntime.phase === 'bite' ? 10 + Math.sin(t * 28) * 4.5 : Math.sin(t * 3.5) * 2.5);
 
-      ctx.strokeStyle = 'rgba(241,245,249,0.75)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = fishingRuntime.phase === 'reeling' ? 'rgba(125,211,252,0.92)' : 'rgba(241,245,249,0.78)';
+      ctx.lineWidth = fishingRuntime.phase === 'reeling' ? 1.6 : 1.2;
       ctx.beginPath(); ctx.moveTo(tipX, tipY);
-      ctx.quadraticCurveTo((tipX + bx) / 2, (tipY + byBase) / 2 + (fishingRuntime.phase === 'reeling' ? -4 : 18), bx, byBase);
+      ctx.quadraticCurveTo((tipX + bx) / 2, (tipY + byBase) / 2 + (fishingRuntime.phase === 'reeling' ? -5 : 18), bx, byBase);
       ctx.stroke();
 
-      // Phao đỏ trắng
-      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bx, byBase, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(bx, byBase + 2.5, 3.2, 0, Math.PI); ctx.fill();
+      // Phao đỏ-trắng + hào quang khi cá cắn
+      if (fishingRuntime.phase === 'bite') {
+        const bg = ctx.createRadialGradient(bx, byBase, 3, bx, byBase, 26);
+        bg.addColorStop(0, 'rgba(250,204,21,0.75)'); bg.addColorStop(1, 'transparent');
+        ctx.fillStyle = bg; ctx.fillRect(bx - 28, byBase - 28, 56, 56);
+        ctx.font = 'bold 20px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('!', bx, byBase - 14 + Math.sin(t * 20) * 3);
+      }
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bx, byBase, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, byBase + 2.5, 3.6, 0, Math.PI); ctx.fill();
 
-      // Vòng sóng & tia nước
+      // Vòng sóng & tia nước bắn
       fishingRuntime.ripples.forEach(rp => {
-        rp.r += dt * 36; rp.a -= dt * 0.7;
-        ctx.strokeStyle = `rgba(224,242,254,${Math.max(0, rp.a)})`; ctx.lineWidth = 1.3;
+        rp.r += dt * 38; rp.a -= dt * 0.68;
+        ctx.strokeStyle = `rgba(224,242,254,${Math.max(0, rp.a)})`; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
       });
       fishingRuntime.ripples = fishingRuntime.ripples.filter(rp => rp.a > 0.02);
 
       fishingRuntime.splashes.forEach(sp => {
-        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.22; sp.a -= dt * 1.4;
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.22; sp.a -= dt * 1.35;
         ctx.fillStyle = `rgba(186,230,253,${Math.max(0, sp.a)})`;
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 2.4, 0, Math.PI * 2); ctx.fill();
       });
       fishingRuntime.splashes = fishingRuntime.splashes.filter(sp => sp.a > 0.02);
     }
@@ -26669,7 +26991,9 @@ function migrateV2System(s) {
       ...raw,
       uid: raw.uid || ('vh_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6)),
       star: Math.max(0, Number(raw.star ?? 0) || 0),
-      level: Math.max(1, Number(raw.level || 1)),
+      lv: Math.max(1, Number(raw.lv || raw.level || 1)),
+      level: Math.max(1, Number(raw.lv || raw.level || 1)),
+      exp: Math.max(0, Number(raw.exp || 0)),
       intimacy: Number(raw.intimacy || 10)
     };
     const existing = byHero.get(x.heroId);

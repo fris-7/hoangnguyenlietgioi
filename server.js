@@ -12,6 +12,27 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // ==================== 1. KHỞI TẠO SQLITE DATABASE ====================
 const db = new DatabaseSync(path.join(DATA_DIR, 'hoang_nguyen.db'));
+
+// ==================== 1A. TỰ ĐỘNG PHÁT HIỆN GHI DỮ LIỆU ĐỂ SAO LƯU LÊN CLOUD (CHAT, BẠN BÈ, THƯ, CHỢ...) ====================
+var MIRROR_DIRTY = new Set();
+var MIRROR_TIMER = null;
+var MIRROR_RESTORING = false;
+(function wrapPrepareForMirror() {
+  const origPrepare = db.prepare.bind(db);
+  db.prepare = function (sql) {
+    const stmt = origPrepare(sql);
+    const m = /^\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+([A-Za-z_][A-Za-z0-9_]*)/i.exec(String(sql || ''));
+    if (!m) return stmt;
+    const table = m[1].toLowerCase();
+    const origRun = stmt.run.bind(stmt);
+    stmt.run = function (...args) {
+      const r = origRun(...args);
+      if (typeof markMirrorDirty === 'function') markMirrorDirty(table);
+      return r;
+    };
+    return stmt;
+  };
+})();
 db.exec(`
   PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS users (
@@ -378,20 +399,29 @@ async function supabaseRequest(method, pathAndQuery, bodyObj = null, extraHeader
   return ct.includes('application/json') ? resp.json() : null;
 }
 
+function supabasePostWithRetry(pathAndQuery, rows, label, attempt = 0) {
+  return supabaseRequest('POST', pathAndQuery, rows, { Prefer: 'resolution=merge-duplicates,return=minimal' })
+    .catch(err => {
+      if (attempt < 2) {
+        setTimeout(() => supabasePostWithRetry(pathAndQuery, rows, label, attempt + 1), (attempt + 1) * 2500);
+      } else {
+        console.warn(`[CloudSync] Lỗi đồng bộ ${label}:`, err.message);
+      }
+    });
+}
+
 function cloudSyncUserById(userId) {
   if (!HAS_EXTERNAL_CLOUD) return;
   const u = db.prepare('SELECT id, username, pass_hash, role, pending_silver, starter_chest_claimed, account_meta, created_at FROM users WHERE id = ?').get(userId);
   if (!u) return;
-  supabaseRequest('POST', 'hnlg_users?on_conflict=id', [u], { Prefer: 'resolution=merge-duplicates,return=minimal' })
-    .catch(err => console.warn('[CloudSync] Lỗi đồng bộ user:', err.message));
+  supabasePostWithRetry('hnlg_users?on_conflict=id', [u], 'user');
 }
 
 function cloudSyncSaveByUserId(userId) {
   if (!HAS_EXTERNAL_CLOUD) return;
   const s = db.prepare('SELECT user_id, char_name, race, gender, day, kills, total_lv, story_ch, silver, loc, save_json, updated_at FROM saves WHERE user_id = ?').get(userId);
   if (!s) return;
-  supabaseRequest('POST', 'hnlg_saves?on_conflict=user_id', [s], { Prefer: 'resolution=merge-duplicates,return=minimal' })
-    .catch(err => console.warn('[CloudSync] Lỗi đồng bộ save:', err.message));
+  supabasePostWithRetry('hnlg_saves?on_conflict=user_id', [s], 'save');
 }
 
 function cloudDeleteSaveByUserId(userId) {
@@ -450,6 +480,176 @@ function cloudDeleteSkin(skinId) {
     .catch(err => console.warn('[CloudSync] Lỗi xóa skin trên Cloud:', err.message));
 }
 
+// ==================== 1C. SAO LƯU TOÀN BỘ DỮ LIỆU NGƯỜI DÙNG CÒN LẠI LÊN CLOUD ====================
+// (Chat thế giới, Chat bạn bè, Lời mời kết bạn, Danh sách bạn, Hòm thư, PvP, Chợ, Giao dịch, Bản sao lưu, Nhật ký Admin)
+// Lưu vào bảng hnlg_kv (nếu có) hoặc tự động dùng dòng ẩn user_id âm trong hnlg_saves — không mất khi Render khởi động lại!
+const MIRROR_TABLES = {
+  world_chat:       { cap: 3000,  order: 'id' },
+  friend_messages:  { cap: 20000, order: 'id' },
+  friend_requests:  { cap: 5000,  order: 'rowid' },
+  user_friends:     { cap: 20000, order: 'rowid' },
+  mailbox:          { cap: 10000, order: 'rowid' },
+  pvp_stats:        { cap: 10000, order: 'rowid' },
+  market_listings:  { cap: 5000,  order: 'rowid' },
+  direct_trades:    { cap: 5000,  order: 'rowid' },
+  save_backups:     { cap: 2000,  order: 'id' },
+  world_state:      { cap: 500,   order: 'rowid' },
+  casino_rooms:     { cap: 1000,  order: 'id' },
+  admin_audit_logs: { cap: 3000,  order: 'rowid' }
+};
+const MIRROR_KEYS = Object.keys(MIRROR_TABLES);
+var MIRROR_USE_SAVES_FALLBACK = false;
+
+function markMirrorDirty(table) {
+  if (MIRROR_RESTORING || !HAS_EXTERNAL_CLOUD) return;
+  if (!MIRROR_TABLES[table]) return;
+  MIRROR_DIRTY.add(table);
+  if (MIRROR_TIMER) return;
+  MIRROR_TIMER = setTimeout(() => {
+    MIRROR_TIMER = null;
+    flushMirrorTables().catch(err => console.warn('[CloudMirror] Lỗi sao lưu:', err.message));
+  }, 2000);
+}
+
+function readMirrorRows(table) {
+  const cfg = MIRROR_TABLES[table];
+  try {
+    const rows = db.prepare(`SELECT * FROM ${table} ORDER BY ${cfg.order} DESC LIMIT ${cfg.cap}`).all();
+    return rows.reverse();
+  } catch (_) {
+    return null; // bảng chưa tồn tại
+  }
+}
+
+async function pushMirrorBlob(table, rows) {
+  const nowIso = new Date().toISOString();
+  if (!MIRROR_USE_SAVES_FALLBACK) {
+    try {
+      await supabaseRequest('POST', 'hnlg_kv?on_conflict=key', [{ key: 'table:' + table, value: rows, updated_at: nowIso }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
+      return;
+    } catch (err) {
+      if (/404|PGRST205|hnlg_kv/i.test(String(err.message || ''))) {
+        MIRROR_USE_SAVES_FALLBACK = true;
+        console.warn('[CloudMirror] Chưa có bảng hnlg_kv — chuyển sang lưu dự phòng trong hnlg_saves (user_id âm).');
+      } else {
+        throw err;
+      }
+    }
+  }
+  const fakeId = -1000 - MIRROR_KEYS.indexOf(table);
+  await supabaseRequest('POST', 'hnlg_saves?on_conflict=user_id', [{
+    user_id: fakeId, char_name: '__mirror:' + table, race: 'system', gender: 'system',
+    day: 0, kills: 0, total_lv: 0, story_ch: 0, silver: 0, loc: 'system',
+    save_json: JSON.stringify(rows), updated_at: nowIso
+  }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
+}
+
+async function flushMirrorTables() {
+  if (!HAS_EXTERNAL_CLOUD || MIRROR_DIRTY.size === 0) return;
+  const tables = [...MIRROR_DIRTY];
+  MIRROR_DIRTY.clear();
+  for (const t of tables) {
+    const rows = readMirrorRows(t);
+    if (!rows) continue;
+    try {
+      await pushMirrorBlob(t, rows);
+    } catch (err) {
+      MIRROR_DIRTY.add(t); // thử lại lần sau
+      console.warn(`[CloudMirror] Lỗi sao lưu bảng ${t}:`, err.message);
+    }
+  }
+  if (MIRROR_DIRTY.size > 0 && !MIRROR_TIMER) {
+    MIRROR_TIMER = setTimeout(() => { MIRROR_TIMER = null; flushMirrorTables().catch(() => {}); }, 10000);
+  }
+}
+
+function insertMirrorRows(table, rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return 0;
+  let cols;
+  try { cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name); } catch (_) { return 0; }
+  if (!cols || cols.length === 0) return 0;
+  let n = 0;
+  const stmtCache = {};
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const useCols = cols.filter(c => Object.prototype.hasOwnProperty.call(row, c));
+    if (useCols.length === 0) continue;
+    const key = useCols.join(',');
+    if (!stmtCache[key]) {
+      stmtCache[key] = db.prepare(`INSERT OR IGNORE INTO ${table} (${useCols.join(',')}) VALUES (${useCols.map(() => '?').join(',')})`);
+    }
+    try {
+      const vals = useCols.map(c => {
+        const v = row[c];
+        if (v === undefined) return null;
+        if (v !== null && typeof v === 'object') return JSON.stringify(v);
+        if (typeof v === 'boolean') return v ? 1 : 0;
+        return v;
+      });
+      const r = stmtCache[key].run(...vals);
+      n += Number(r.changes || 0);
+    } catch (_) {}
+  }
+  return n;
+}
+
+async function restoreMirrorTablesOnBoot() {
+  if (!HAS_EXTERNAL_CLOUD) return;
+  MIRROR_RESTORING = true;
+  const blobs = {};
+  try {
+    try {
+      const kv = await supabaseRequest('GET', 'hnlg_kv?select=key,value');
+      (kv || []).forEach(r => {
+        if (r && typeof r.key === 'string' && r.key.startsWith('table:')) blobs[r.key.slice(6)] = r.value;
+      });
+    } catch (err) {
+      if (/404|PGRST205|hnlg_kv/i.test(String(err.message || ''))) MIRROR_USE_SAVES_FALLBACK = true;
+    }
+    try {
+      const fb = await supabaseRequest('GET', 'hnlg_saves?select=user_id,char_name,save_json&user_id=lt.0');
+      (fb || []).forEach(r => {
+        const nm = String(r?.char_name || '');
+        if (!nm.startsWith('__mirror:')) return;
+        const t = nm.slice(9);
+        if (blobs[t]) return; // ưu tiên hnlg_kv
+        try { blobs[t] = JSON.parse(r.save_json || '[]'); } catch (_) {}
+      });
+    } catch (_) {}
+    let total = 0;
+    for (const t of MIRROR_KEYS) {
+      let rows = blobs[t];
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (_) { rows = []; } }
+      total += insertMirrorRows(t, rows);
+    }
+    console.log(`[CloudMirror] Đã khôi phục ${total} dòng dữ liệu (Chat, Bạn bè, Thư, Chợ, PvP...) từ Cloud.`);
+  } catch (err) {
+    console.warn('[CloudMirror] Không thể khôi phục:', err.message);
+  } finally {
+    MIRROR_RESTORING = false;
+  }
+  // Đẩy ngược bản gộp (local + cloud) lên Cloud để 2 bên luôn khớp
+  MIRROR_KEYS.forEach(t => MIRROR_DIRTY.add(t));
+  flushMirrorTables().catch(() => {});
+}
+
+// Lưu nốt toàn bộ dữ liệu chưa đồng bộ trước khi server tắt (Render deploy / restart)
+let _mirrorShuttingDown = false;
+async function flushAllBeforeExit(sig) {
+  if (_mirrorShuttingDown) return;
+  _mirrorShuttingDown = true;
+  try {
+    if (HAS_EXTERNAL_CLOUD) {
+      if (MIRROR_TIMER) { clearTimeout(MIRROR_TIMER); MIRROR_TIMER = null; }
+      await Promise.race([flushMirrorTables(), new Promise(r => setTimeout(r, 8000))]);
+    }
+  } catch (_) {}
+  console.log(`[CloudMirror] Đã sao lưu trước khi tắt (${sig}).`);
+  process.exit(0);
+}
+process.on('SIGTERM', () => flushAllBeforeExit('SIGTERM'));
+process.on('SIGINT', () => flushAllBeforeExit('SIGINT'));
+
 async function restoreFromSupabaseOnBoot() {
   if (!HAS_EXTERNAL_CLOUD) return;
   try {
@@ -491,7 +691,7 @@ async function restoreFromSupabaseOnBoot() {
           updated_at = excluded.updated_at
       `);
       for (const s of remoteSaves) {
-        if (!s || !s.user_id || !s.save_json) continue;
+        if (!s || !s.user_id || !s.save_json || Number(s.user_id) < 0) continue;
         insSave.run(
           s.user_id, s.char_name || '', s.race || 'human', s.gender || 'male',
           Number(s.day || 1), Number(s.kills || 0), Number(s.total_lv || 15),
@@ -2603,6 +2803,7 @@ app.post('/api/casino/rooms/:id/cancel', authRequired, (req, res) => {
 
 async function startServer(port = PORT) {
   await restoreFromSupabaseOnBoot();
+  await restoreMirrorTablesOnBoot();
   ensureSeedAdminAccount();
   return new Promise((resolve) => {
     server.listen(port, '127.0.0.1', () => {
@@ -2615,7 +2816,7 @@ async function startServer(port = PORT) {
 }
 
 if (require.main === module) {
-  restoreFromSupabaseOnBoot().finally(() => {
+  restoreFromSupabaseOnBoot().then(() => restoreMirrorTablesOnBoot()).finally(() => {
     ensureSeedAdminAccount();
     server.listen(PORT, () => {
       console.log(`Hoang Nguyen Liet Gioi Online Server running at http://localhost:${PORT}`);
