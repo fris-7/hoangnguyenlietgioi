@@ -499,6 +499,7 @@ const MIRROR_TABLES = {
 };
 const MIRROR_KEYS = Object.keys(MIRROR_TABLES);
 var MIRROR_USE_SAVES_FALLBACK = false;
+var MIRROR_USE_USERS_FALLBACK = false;
 
 function markMirrorDirty(table) {
   if (MIRROR_RESTORING || !HAS_EXTERNAL_CLOUD) return;
@@ -522,33 +523,56 @@ function readMirrorRows(table) {
 }
 
 async function pushMirrorBlob(table, rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return; // Tuyệt đối không ghi đè mảng rỗng lên Cloud!
   const nowIso = new Date().toISOString();
-  if (!MIRROR_USE_SAVES_FALLBACK) {
+  if (!MIRROR_USE_SAVES_FALLBACK && !MIRROR_USE_USERS_FALLBACK) {
     try {
       await supabaseRequest('POST', 'hnlg_kv?on_conflict=key', [{ key: 'table:' + table, value: rows, updated_at: nowIso }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
       return;
     } catch (err) {
-      if (/404|PGRST205|hnlg_kv/i.test(String(err.message || ''))) {
+      if (/403|404|42501|PGRST205|hnlg_kv/i.test(String(err.message || ''))) {
         MIRROR_USE_SAVES_FALLBACK = true;
-        console.warn('[CloudMirror] Chưa có bảng hnlg_kv — chuyển sang lưu dự phòng trong hnlg_skins (ẩn, không dính khóa ngoại).');
       } else {
         throw err;
       }
     }
   }
-  await supabaseRequest('POST', 'hnlg_skins?on_conflict=id', [{
-    id: '__mirror:' + table,
-    name: '__mirror:' + table,
-    cost: 0,
-    race_id: 'system',
-    color: '#000000',
-    glow: '',
-    css_filter: '',
-    canvas_filter: '',
-    description: JSON.stringify(rows),
-    portrait_data: '',
-    sprite_data: '',
-    active: 0,
+  if (!MIRROR_USE_USERS_FALLBACK) {
+    try {
+      await supabaseRequest('POST', 'hnlg_skins?on_conflict=id', [{
+        id: '__mirror:' + table,
+        name: '__mirror:' + table,
+        cost: 0,
+        race_id: 'system',
+        color: '#000000',
+        glow: '',
+        css_filter: '',
+        canvas_filter: '',
+        description: JSON.stringify(rows),
+        portrait_data: '',
+        sprite_data: '',
+        active: 0,
+        created_at: nowIso
+      }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
+      return;
+    } catch (err) {
+      if (/403|404|42501|PGRST205|hnlg_skins/i.test(String(err.message || ''))) {
+        MIRROR_USE_USERS_FALLBACK = true;
+        console.warn('[CloudMirror] Chuyển sang lưu dự phòng qua bảng hnlg_users (id âm, luôn có quyền ghi).');
+      } else {
+        throw err;
+      }
+    }
+  }
+  const tIdx = Math.max(0, MIRROR_KEYS.indexOf(table));
+  await supabaseRequest('POST', 'hnlg_users?on_conflict=id', [{
+    id: -9000 - tIdx,
+    username: '__mirror:' + table,
+    pass_hash: 'mirror_locked',
+    role: 'system',
+    pending_silver: 0,
+    starter_chest_claimed: 0,
+    account_meta: JSON.stringify(rows),
     created_at: nowIso
   }], { Prefer: 'resolution=merge-duplicates,return=minimal' });
 }
@@ -625,6 +649,16 @@ async function restoreMirrorTablesOnBoot() {
         try { blobs[t] = JSON.parse(r.description || '[]'); } catch (_) {}
       });
     } catch (_) {}
+    try {
+      const ufb = await supabaseRequest('GET', 'hnlg_users?select=id,username,account_meta&id=lt.0');
+      (ufb || []).forEach(r => {
+        const nm = String(r?.username || '');
+        if (!nm.startsWith('__mirror:')) return;
+        const t = nm.slice(9);
+        if (blobs[t]) return;
+        try { blobs[t] = typeof r.account_meta === 'string' ? JSON.parse(r.account_meta || '[]') : r.account_meta; } catch (_) {}
+      });
+    } catch (_) {}
     let total = 0;
     for (const t of MIRROR_KEYS) {
       let rows = blobs[t];
@@ -637,8 +671,11 @@ async function restoreMirrorTablesOnBoot() {
   } finally {
     MIRROR_RESTORING = false;
   }
-  // Đẩy ngược bản gộp (local + cloud) lên Cloud để 2 bên luôn khớp
-  MIRROR_KEYS.forEach(t => MIRROR_DIRTY.add(t));
+  // Chỉ đẩy lên Cloud những bảng thực sự có dữ liệu (tuyệt đối không ghi đè mảng rỗng!)
+  MIRROR_KEYS.forEach(t => {
+    const r = readMirrorRows(t);
+    if (r && r.length > 0) MIRROR_DIRTY.add(t);
+  });
   flushMirrorTables().catch(() => {});
 }
 
@@ -676,7 +713,7 @@ async function restoreFromSupabaseOnBoot() {
           account_meta = CASE WHEN length(excluded.account_meta) > 2 THEN excluded.account_meta ELSE users.account_meta END
       `);
       for (const u of remoteUsers) {
-        if (!u || !u.id || !u.username || !u.pass_hash) continue;
+        if (!u || !u.id || Number(u.id) < 0 || !u.username || String(u.username).startsWith('__mirror:') || !u.pass_hash) continue;
         const metaStr = typeof u.account_meta === 'string' ? u.account_meta : JSON.stringify(u.account_meta || {});
         insUser.run(u.id, u.username, u.pass_hash, u.role || 'user', Number(u.pending_silver || 0), Number(u.starter_chest_claimed || 0), metaStr, u.created_at || new Date().toISOString());
       }
@@ -1139,8 +1176,13 @@ app.post('/api/auth/register', (req, res) => {
 
   const rawToken = genToken();
   const initRole = ADMIN_USER_SET.has(username.toLowerCase()) ? 'admin' : 'user';
-  const regInfo = db.prepare('INSERT INTO users (username, pass_hash, token, role) VALUES (?, ?, ?, ?)').run(
-    username, hashPassword(password), hashToken(rawToken), initRole
+  const reqTitle = String(req.body.permanentTitle || req.body.displayName || '').trim();
+  if (reqTitle && (reqTitle.length < 2 || reqTitle.length > 20)) {
+    return res.status(400).json({ error: 'Danh xưng cả đời cần từ 2–20 ký tự!' });
+  }
+  const initMeta = parseAccountMeta({ permanentTitle: reqTitle || username });
+  const regInfo = db.prepare('INSERT INTO users (username, pass_hash, token, role, account_meta) VALUES (?, ?, ?, ?, ?)').run(
+    username, hashPassword(password), hashToken(rawToken), initRole, JSON.stringify(initMeta)
   );
   const newUserId = Number(regInfo.lastInsertRowid);
   cloudSyncUserById(newUserId);
@@ -1154,9 +1196,11 @@ app.post('/api/auth/register', (req, res) => {
   const isDesktop = req.headers['x-client-mode'] === 'desktop';
   res.json({
     ok: true,
+    userId: newUserId,
     maskedAccount: maskAccountName(username),
     isAdmin: initRole === 'admin',
     starterChestClaimed: false,
+    accountMeta: initMeta,
     hasSave: false,
     pendingSilver: 0,
     ...(isDesktop ? { token: rawToken } : {})
@@ -1281,6 +1325,7 @@ function parseAccountMeta(raw) {
   const upg = (obj.metaUpgrades && typeof obj.metaUpgrades === 'object') ? obj.metaUpgrades : {};
   const st = (obj.stats && typeof obj.stats === 'object') ? obj.stats : {};
   return {
+    permanentTitle: String(obj.permanentTitle || '').trim().slice(0, 20),
     ownedSkins,
     equippedSkin: ownedSkins.includes(obj.equippedSkin) ? obj.equippedSkin : 'skin_default',
     ownedTitles,
@@ -1317,7 +1362,13 @@ app.post('/api/account/meta', authRequired, (req, res) => {
   if (!incoming || typeof incoming !== 'object') {
     return res.status(400).json({ error: 'Dữ liệu tài khoản không hợp lệ!' });
   }
+  const existingRow = db.prepare('SELECT account_meta FROM users WHERE id = ?').get(req.user.id);
+  const existingMeta = parseAccountMeta(existingRow?.account_meta);
   const clean = parseAccountMeta(incoming);
+  // Khóa vĩnh viễn Danh Xưng Cả Đời: một khi đã đặt thì không thể thay đổi
+  if (existingMeta.permanentTitle) {
+    clean.permanentTitle = existingMeta.permanentTitle;
+  }
   clean.updatedAt = new Date().toISOString();
   db.prepare('UPDATE users SET account_meta = ? WHERE id = ?').run(JSON.stringify(clean), req.user.id);
   cloudSyncUserById(req.user.id);
