@@ -609,20 +609,16 @@
       letter-spacing: 0.02em;
     }
 
-    /* Header & Sidebar kính hắc diện thạch viền ánh kim */
+    /* Header & Sidebar kính hắc diện thạch viền ánh kim (tối ưu GPU: bỏ backdrop-filter blur) */
     body.pixel-ui header {
-      background: linear-gradient(180deg, rgba(20, 25, 40, 0.94) 0%, rgba(12, 15, 25, 0.97) 100%) !important;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(20, 25, 40, 0.98) 0%, rgba(12, 15, 25, 0.99) 100%) !important;
       border-bottom: 1px solid rgba(217, 168, 78, 0.35) !important;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(254, 240, 138, 0.12);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(254, 240, 138, 0.12);
     }
     body.pixel-ui aside {
-      background: linear-gradient(180deg, rgba(16, 20, 33, 0.92) 0%, rgba(11, 14, 23, 0.96) 100%) !important;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: linear-gradient(180deg, rgba(16, 20, 33, 0.98) 0%, rgba(11, 14, 23, 0.99) 100%) !important;
       border-color: rgba(148, 163, 184, 0.14) !important;
-      box-shadow: 0 0 28px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.4);
     }
     body.pixel-ui #ui-silver {
       background: linear-gradient(180deg, rgba(24, 29, 46, 0.95) 0%, rgba(13, 16, 28, 0.98) 100%) !important;
@@ -834,9 +830,7 @@
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 32px rgba(234, 179, 8, 0.12) !important;
     }
     body.pixel-ui #modal-backdrop {
-      background: rgba(5, 7, 14, 0.78);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(5, 7, 14, 0.84);
     }
     body.pixel-ui #modal-title {
       color: #fde68a;
@@ -846,8 +840,7 @@
     body.pixel-ui #toast-box > div {
       border-radius: 10px !important;
       border-width: 1px !important;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
     }
 
     /* Thanh cuộn mảnh tinh tế */
@@ -873,6 +866,24 @@
       0% { opacity: 0; transform: translateX(-65px) scale(0.86); }
       70% { opacity: 1; transform: translateX(6px) scale(1.03); }
       100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes ultCutinBand {
+      0% { opacity: 0; transform: scaleY(0.15) skewY(-2deg); }
+      18% { opacity: 1; transform: scaleY(1) skewY(-2deg); }
+      82% { opacity: 1; transform: scaleY(1) skewY(-2deg); }
+      100% { opacity: 0; transform: scaleY(0.25) skewY(-2deg); }
+    }
+    @keyframes ultCutinPortrait {
+      0% { opacity: 0; transform: translateX(-56px) scale(0.82); }
+      22% { opacity: 1; transform: translateX(4px) scale(1.04); }
+      80% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(28px) scale(0.95); }
+    }
+    @keyframes ultCutinPortraitRight {
+      0% { opacity: 0; transform: translateX(56px) scale(0.82); }
+      22% { opacity: 1; transform: translateX(-4px) scale(1.04); }
+      80% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-28px) scale(0.95); }
     }
   </style>
 </head>
@@ -1317,7 +1328,7 @@
   </div>
 
   <!-- ==================== 3. MODAL / DRAWER CHUNG ==================== -->
-  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeModal()">
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/82 flex items-center justify-center p-2 sm:p-4" onmousedown="this._bgDown=(event.target===this)" onclick="if(event.target===this && this._bgDown) closeModal()">
     <div class="gold-frame rounded-xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between px-4 py-2.5 border-b border-[#252e40] bg-[#0d111a] shrink-0">
         <h2 id="modal-title" class="text-sm sm:text-base font-bold text-amber-200 font-mono uppercase tracking-wide"></h2>
@@ -2818,10 +2829,17 @@ const CombatPixelStage = {
         setTimeout(() => vs.classList.add('hidden'), 650);
       }
     }
-    const loop = () => {
+    let _lastFrameMs = 0;
+    const loop = (now) => {
       if (!combatState) { this.rafId = null; return; }
-      this.tick++;
-      this.draw();
+      const busyFx = (typeof SkillVFXEngine !== 'undefined' && (SkillVFXEngine.activeList.length > 0 || SkillVFXEngine.particles.length > 0))
+        || this.floats.length > 0 || Object.keys(this.anims).length > 0;
+      const minInterval = busyFx ? 16 : 55; // 60fps khi tung chiêu, ~18fps siêu nhẹ khi đang chờ chọn chiêu
+      if (!now || (now - _lastFrameMs) >= minInterval) {
+        _lastFrameMs = now || performance.now();
+        this.tick++;
+        this.draw();
+      }
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
@@ -2956,7 +2974,19 @@ const CombatPixelStage = {
     }
   },
 
+  _bgCache: {},
+
   drawBiomeBg(ctx, W, H, loc) {
+    const cacheKey = `${loc}_${W}_${H}`;
+    if (this._bgCache[cacheKey]) {
+      ctx.drawImage(this._bgCache[cacheKey], 0, 0);
+      return;
+    }
+    const off = (typeof document !== 'undefined' && document.createElement) ? document.createElement('canvas') : null;
+    const dctx = (off && off.getContext) ? (off.width = W, off.height = H, off.getContext('2d')) : ctx;
+    if (dctx && dctx !== ctx) dctx.imageSmoothingEnabled = false;
+    const origCtx = ctx;
+    ctx = dctx || origCtx;
     const themes = {
       frontier: { sky1:'#0f172a', sky2:'#252f4f', mtn:'#172426', tree:'#143326', gnd1:'#243825', gnd2:'#322b23', acc:'#d97706' },
       mistwood: { sky1:'#071b18', sky2:'#133630', mtn:'#0b251f', tree:'#0d3b2b', gnd1:'#163526', gnd2:'#1b2920', acc:'#34d399' },
@@ -3110,6 +3140,10 @@ const CombatPixelStage = {
       ctx.fillRect(x + 22, H - 18 - ((x * 3) % 10), 18, 2);
     }
     ctx.globalAlpha = 1;
+    if (off && dctx && dctx !== origCtx) {
+      this._bgCache[cacheKey] = off;
+      origCtx.drawImage(off, 0, 0);
+    }
   },
 
   // Ma trận Sprite 16x17 có viền đen sắc nét + 5 tạo hình Cổ Trang (Búi Tóc, Tóc Dài, Đấu Lạp, Mũ Trùm, Mão Tướng)
@@ -4329,7 +4363,75 @@ const CombatAnimEngine = {
     if (el) el.classList.add('hidden');
   },
 
-  async playTurnCinematic({ skillId = null, actorUid, targetUid, actorName, skillName, kind = 'slash', isBuff = false, isEnemy = false, onImpact }) {
+  _ultCutinTimer: null,
+
+  hideUltCutin() {
+    if (this._ultCutinTimer) { clearTimeout(this._ultCutinTimer); this._ultCutinTimer = null; }
+    const old = document.getElementById('combat-ult-cutin');
+    if (old) old.remove();
+  },
+
+  showUltCutin({ actorUid, actorName = '', skillName = '', rarity = 'S', heroId = null, isEnemy = false, accent = '#fbbf24' } = {}) {
+    if (typeof document === 'undefined' || (typeof reducedFx !== 'undefined' && reducedFx)) return;
+    this.hideUltCutin();
+    let portraitHtml = '';
+    if (isEnemy) {
+      portraitHtml = `<svg viewBox="0 0 120 120" class="w-28 h-28 sm:w-36 sm:h-36 shrink-0 drop-shadow-[0_0_24px_rgba(244,63,94,0.85)]">
+        <defs>
+          <radialGradient id="bossCutAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.85"/>
+            <stop offset="65%" stop-color="#7f1d1d" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#bossCutAura)"/>
+        <path d="M24,36 L10,12 L42,26 Z M96,36 L110,12 L78,26 Z" fill="#1f0a12" stroke="#fb7185" stroke-width="2.5"/>
+        <path d="M26,44 Q60,16 94,44 L86,88 Q60,108 34,88 Z" fill="#180912" stroke="#f43f5e" stroke-width="2.5"/>
+        <polygon points="38,54 54,60 40,66" fill="#fef08a"/>
+        <polygon points="82,54 66,60 80,66" fill="#fef08a"/>
+        <path d="M44,78 L52,72 L60,80 L68,72 L76,78" fill="none" stroke="#fda4af" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`;
+    } else if (actorUid === 'player' && typeof renderHeroCutinBustSVG === 'function') {
+      portraitHtml = renderHeroCutinBustSVG(G?.player?.race || 'human');
+    } else if (heroId && typeof V2_HERO_DB !== 'undefined' && typeof renderV2HeroSVG === 'function') {
+      const def = V2_HERO_DB.find(d => d.id === heroId);
+      if (def) {
+        portraitHtml = `<div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-2xl border-2 flex items-center justify-center bg-[#0c1020]/90 shadow-[0_0_28px_${accent}]" style="border-color:${accent}">${renderV2HeroSVG(def, 104)}</div>`;
+      }
+    }
+    if (!portraitHtml && typeof renderHeroCutinBustSVG === 'function') {
+      portraitHtml = renderHeroCutinBustSVG(G?.player?.race || 'human');
+    }
+
+    const rColor = isEnemy ? '#f43f5e' : (rarity === 'SSR' ? '#f59e0b' : rarity === 'SSS' ? '#e879f9' : rarity === 'SS' ? '#38bdf8' : accent || '#fbbf24');
+    const tagText = isEnemy ? '☠ ĐÒN HỦY DIỆT · BOSS' : `✦ TUYỆT KỸ · ${rarity || 'S'}`;
+    const wrap = document.createElement('div');
+    wrap.id = 'combat-ult-cutin';
+    wrap.className = 'fixed left-0 right-0 top-[22%] sm:top-[24%] z-[95] pointer-events-none flex items-center justify-center px-3';
+    wrap.innerHTML = `
+      <div class="relative w-full max-w-2xl overflow-hidden rounded-2xl border-y-2 shadow-[0_0_50px_rgba(0,0,0,0.92)]"
+           style="border-color:${rColor};background:linear-gradient(100deg,rgba(8,10,20,0.96) 0%,rgba(22,16,36,0.94) 50%,rgba(8,10,20,0.96) 100%);animation:ultCutinBand 0.92s cubic-bezier(.16,1,.3,1) forwards;">
+        <div class="absolute inset-0 opacity-25" style="background:repeating-linear-gradient(-22deg,transparent 0 14px,${rColor} 14px 16px,transparent 16px 32px);"></div>
+        <div class="relative flex ${isEnemy ? 'flex-row-reverse text-right' : 'flex-row text-left'} items-center justify-between gap-4 px-5 sm:px-7 py-2.5">
+          <div style="animation:${isEnemy ? 'ultCutinPortraitRight' : 'ultCutinPortrait'} 0.92s cubic-bezier(.16,1,.3,1) forwards;">
+            ${portraitHtml}
+          </div>
+          <div class="flex-1 min-w-0" style="animation:ultSlideIn 0.45s cubic-bezier(.16,1,.3,1) forwards;">
+            <div class="inline-block text-[10px] sm:text-xs font-mono font-extrabold tracking-[0.22em] uppercase px-2.5 py-0.5 rounded border mb-1.5"
+                 style="color:${rColor};border-color:${rColor}66;background:${rColor}18;">${esc(tagText)}</div>
+            <div class="text-xl sm:text-3xl font-extrabold font-display tracking-wide text-white truncate drop-shadow-[0_2px_14px_${rColor}]">${esc(skillName)}</div>
+            <div class="text-xs sm:text-sm font-semibold text-amber-200/90 mt-0.5 truncate">${esc(actorName)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(wrap);
+    const mult = Math.max(1, Number(typeof combatSpeed !== 'undefined' ? combatSpeed : 1) || 1);
+    const ms = Math.max(420, Math.round(920 / mult));
+    this._ultCutinTimer = setTimeout(() => this.hideUltCutin(), ms);
+  },
+
+  async playTurnCinematic({ skillId = null, actorUid, targetUid, actorName, skillName, kind = 'slash', isBuff = false, isEnemy = false, isUltimate = false, heroId = null, rarity = 'S', onImpact }) {
     if (typeof window === 'undefined' || !combatState) {
       if (typeof onImpact === 'function') onImpact();
       if (typeof renderCombatUI === 'function') renderCombatUI();
@@ -4344,6 +4446,10 @@ const CombatAnimEngine = {
     const t3 = Math.round(totalMs * 0.25);
     const t4 = Math.round(totalMs * 0.15);
     try {
+      // Hiệu ứng Cut-in chân dung cho Tuyệt Kỹ (Ultimate)
+      if (isUltimate && !fastMode) {
+        this.showUltCutin({ actorUid, actorName, skillName, rarity, heroId, isEnemy, accent: sc.col2 || '#fbbf24' });
+      }
       // Khởi chạy hoạt ảnh 4 pha 60fps trên Canvas
       SkillVFXEngine.start({ skillId, kind, actorUid, targetUid, isBuff: isBuff || !!sc.isBuff });
 
@@ -5762,7 +5868,7 @@ function makeConsumable(id, name, eff, val, wt = 0.3, qty = 1, extra = {}) {
   return { uid: uid(), kind:'consumable', cid: id, name, eff, val, wt, qty, ...extra };
 }
 
-function confirmCreateChar() {
+async function confirmCreateChar() {
   if (IS_ONLINE_ENV && !onlineState.loggedIn) {
     if (typeof showAuthGate === 'function') showAuthGate(false);
     return toast('🔒 Vui lòng đăng nhập tài khoản trước khi vào game!', 'red');
@@ -5788,7 +5894,13 @@ function confirmCreateChar() {
     } catch (_) {}
     if (hasCloudAlive || hasLocalAlive) {
       const oldName = hasCloudAlive ? onlineState.saveMeta.char_name : 'nhân vật cũ';
-      const ok = confirm(`⚠ CẢNH BÁO GHI ĐÈ SAVE!\nBạn đang có nhân vật [${oldName}] đã lưu (còn nguyên Bạc, Ruby, Hạt EXP, Tướng và Túi đồ).\n\nTạo nhân vật mới sẽ XÓA & GHI ĐÈ toàn bộ dữ liệu cũ!\nNhấn OK để chắc chắn tạo mới, hoặc Cancel để quay lại bấm "Tiếp Tục Lưu Cũ".`);
+      const ok = await showGildedConfirm({
+        title: '⚠ CẢNH BÁO GHI ĐÈ SAVE',
+        message: `Bạn đang có nhân vật [${oldName}] đã lưu (còn nguyên Bạc, Ruby, Hạt EXP, Tướng và Túi đồ).\n\nTạo nhân vật mới sẽ XÓA & GHI ĐÈ toàn bộ dữ liệu cũ!\nBấm "Tạo Mới" để chắc chắn ghi đè, hoặc "Hủy" để quay lại bấm "Tiếp Tục Lưu Cũ".`,
+        confirmText: 'Tạo Mới (Ghi Đè)',
+        cancelText: 'Hủy',
+        danger: true
+      });
       if (!ok) return;
     }
   }
@@ -5953,6 +6065,7 @@ function addLog(text, type = 'story') {
   div.className = `log-entry ${type || 'story'}`;
   div.textContent = text;
   box.appendChild(div);
+  while (box.children.length > 100) box.removeChild(box.firstChild);
   box.scrollTop = box.scrollHeight;
 }
 
@@ -6531,18 +6644,15 @@ function purgeDeadCharacterSave() {
 
 function triggerSurvivalDeath(reason) {
   G.player.hp = 0;
-  // Thưởng Tinh Hồn Vĩnh Viễn lưu Cloud để không mất hết công sức khi chết chơi lại!
+  // Ghi nhận thống kê Trùng Sinh (Kim Cương chỉ do Admin cấp, KHÔNG tự cộng khi tử vong)
   if (typeof getAccountMeta === 'function' && typeof saveAccountMeta === 'function') {
     const am = getAccountMeta();
     const curDay = Math.max(G.world?.day || 1, (typeof WorldClock !== 'undefined' && WorldClock.getNow) ? (WorldClock.getNow().day || 1) : 1);
     const kills = G.kills || 0;
-    const shardGain = Math.max(15, 15 + curDay * 6 + Math.floor(kills * 1.5));
-    am.soulShards = (am.soulShards || 0) + shardGain;
     am.stats.deaths = (am.stats.deaths || 0) + 1;
     am.stats.bestDay = Math.max(am.stats.bestDay || 1, curDay);
     am.stats.totalKills = (am.stats.totalKills || 0) + kills;
     saveAccountMeta(am);
-    toast(`💎 Nhận +${shardGain} Tinh Hồn Vĩnh Viễn (Đã lưu Cloud)! Skin & Nâng cấp vẫn giữ nguyên!`, 'amber');
   }
   const rebirthCnt = (typeof getAccountMeta === 'function' ? Number(getAccountMeta()?.stats?.deaths || 0) : 0);
   addLog(`☠ BẠN ĐÃ TỬ VONG DO ${reason}! KÍCH HOẠT TRÙNG SINH LẦN THỨ ${Math.max(1, rebirthCnt)}...`, 'dmg');
@@ -9410,6 +9520,7 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
   };
 
   if (typeof CombatAnimEngine !== 'undefined' && typeof window !== 'undefined') {
+    const isUltMove = !!(m.isUlt || m.ult || ['S','SS','SSS','SSR'].includes(m.rarity) || (m.spCost || 0) >= 2 || (m.sta || 0) >= 24);
     CombatAnimEngine.playTurnCinematic({
       skillId: m.id,
       actorUid: 'player',
@@ -9419,6 +9530,8 @@ function executePlayerMove(slotIdx, chosenTargetUid = null) {
       kind: getSkillPixelKind(m),
       isBuff: m.type !== 'atk',
       isEnemy: false,
+      isUltimate: isUltMove,
+      rarity: m.rarity || (isUltMove ? 'S' : 'R'),
       onImpact: runImpact
     }).then(finishTurn);
   } else {
@@ -9539,6 +9652,8 @@ function getWaifuSupportKit(a) {
 }
 
 function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = null) {
+  if (!combatState) return;
+  if (autoAdvance && typeof CombatAnimEngine !== 'undefined' && CombatAnimEngine.isAnimating) return;
   const a = combatState.allies.find(u => u.uid === allyUid);
   if (!a) return;
   combatState.waitingInput = false;
@@ -9791,6 +9906,7 @@ function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = n
       const vfxKind = sk.dmgType === 'magic' ? 'void' : (sk.dmgType === 'ranged' ? 'bow' : ((sk.dmgMult || 1) >= 1.25 ? 'heavy' : 'slash'));
       const vfxTargetUid = isBuffSk ? a.uid : (primaryTgt?.uid || target?.uid || a.uid);
       if (autoAdvance && typeof CombatAnimEngine !== 'undefined' && typeof window !== 'undefined') {
+        const isHeroUlt = !!(sk.isUlt || (sk.spCost != null && sk.spCost <= -2) || sk.aoe || (sk.dmgMult || 0) >= 1.2);
         CombatAnimEngine.playTurnCinematic({
           skillId: sk.id,
           actorUid: a.uid,
@@ -9800,6 +9916,9 @@ function executeAllyManual(allyUid, act, autoAdvance = true, chosenTargetUid = n
           kind: vfxKind,
           isBuff: isBuffSk,
           isEnemy: false,
+          isUltimate: isHeroUlt,
+          heroId: a.heroId || a.v2HeroId || null,
+          rarity: a.rarity || 'S',
           onImpact: runHeroImpact
         }).then(() => { if (combatState) advanceCombatQueue(); });
       } else {
@@ -10074,6 +10193,15 @@ function runEnemyAI(en) {
     if (spRoll < 0.34) { enDmgEff = Math.round(enDmgEff * 1.22); target.buffs.slow = 2; enemySpellTxt = ' [❖ Tiễn Hàn Băng]'; }
     else if (spRoll < 0.68) { enDmgEff = Math.round(enDmgEff * 1.18); target.buffs.bleed = (target.buffs.bleed || 0) + 2; enemySpellTxt = ' [🔥 Hỏa Cầu]'; }
     else { enDmgEff = Math.round(enDmgEff * 1.12); target.buffs.exposed = 2; enemySpellTxt = ' [🔮 Khóa Ấn Sơ Hở]'; }
+    if ((en.boss || en.isWorldBoss) && typeof CombatAnimEngine !== 'undefined' && typeof CombatAnimEngine.showUltCutin === 'function') {
+      CombatAnimEngine.showUltCutin({
+        actorUid: en.uid,
+        actorName: en.name,
+        skillName: enemySpellTxt.replace(/[\[\]]/g, '').trim(),
+        isEnemy: true,
+        accent: '#f43f5e'
+      });
+    }
   }
   // Cự Nhân Cổ: Nhận +25% ST Phép thuật (trước MDEF/MDR/DR)
   if (target.isPlayer && G.player.race === 'giant' && enDmgType === 'magic') {
@@ -10608,8 +10736,6 @@ function finishCombat(victory) {
         const am = getAccountMeta();
         const curDay = Math.max(G.world?.day || 1, (typeof WorldClock !== 'undefined' && WorldClock.getNow) ? (WorldClock.getNow().day || 1) : 1);
         const kills = G.kills || 0;
-        const shardGain = Math.max(15, 15 + curDay * 6 + Math.floor(kills * 1.5));
-        am.soulShards = (am.soulShards || 0) + shardGain;
         am.stats.deaths = (am.stats.deaths || 0) + 1;
         am.stats.bestDay = Math.max(am.stats.bestDay || 1, curDay);
         am.stats.totalKills = (am.stats.totalKills || 0) + kills;
@@ -10712,6 +10838,84 @@ function openModal(type, extra = null) {
   }
 }
 
+function preserveModalScroll(el, renderBodyFn) {
+  if (!el) return renderBodyFn();
+  const outerTop = el.scrollTop || 0;
+  const innerTops = Array.from(el.querySelectorAll('.overflow-y-auto')).map(n => n.scrollTop || 0);
+  renderBodyFn();
+  el.scrollTop = outerTop;
+  const newInners = el.querySelectorAll('.overflow-y-auto');
+  innerTops.forEach((top, i) => { if (newInners[i]) newInners[i].scrollTop = top; });
+}
+
+function showGildedDialog({ mode = 'confirm', title = 'Xác Nhận', message = '', confirmText = 'Xác Nhận', cancelText = 'Hủy', danger = false, defaultValue = '', inputType = 'text', placeholder = '' } = {}) {
+  return new Promise(resolve => {
+    const old = document.getElementById('gilded-dialog-overlay');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'gilded-dialog-overlay';
+    wrap.className = 'fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80';
+    const isPrompt = mode === 'prompt';
+    const confirmCls = danger
+      ? 'bg-gradient-to-b from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white border border-rose-400/50'
+      : 'btn-primary text-slate-950 font-extrabold';
+    wrap.innerHTML = `
+      <div class="gold-frame w-full max-w-md rounded-2xl p-5 bg-gradient-to-b from-[#161b2e] via-[#111524] to-[#0b0e18] shadow-[0_24px_64px_rgba(0,0,0,0.9)] space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b border-amber-500/20 pb-2.5">
+          <div class="text-sm font-extrabold text-amber-200 tracking-wide">${esc(title)}</div>
+          <button type="button" data-gd-cancel class="text-slate-400 hover:text-white text-xs px-2 py-0.5 rounded border border-white/10">✕</button>
+        </div>
+        <div class="text-xs text-slate-200 leading-relaxed whitespace-pre-line">${esc(message)}</div>
+        ${isPrompt ? `<input id="gd-prompt-input" type="${esc(inputType)}" value="${esc(String(defaultValue ?? ''))}" placeholder="${esc(placeholder)}" class="w-full bg-[#090c15] border border-amber-400/35 focus:border-amber-400 rounded-lg px-3 py-2 text-sm text-amber-100 focus:outline-none" />` : ''}
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-gd-cancel class="px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10">${esc(cancelText)}</button>
+          <button type="button" data-gd-ok class="px-4 py-2 rounded-lg text-xs font-bold ${confirmCls}">${esc(confirmText)}</button>
+        </div>
+      </div>
+    `;
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      document.removeEventListener('keydown', onKey);
+      wrap.remove();
+      resolve(val);
+    };
+    const onKey = (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); finish(isPrompt ? null : false); }
+      else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const inp = wrap.querySelector('#gd-prompt-input');
+        finish(isPrompt ? (inp ? inp.value : '') : true);
+      }
+    };
+    wrap.addEventListener('click', (ev) => {
+      if (ev.target === wrap) finish(isPrompt ? null : false);
+    });
+    wrap.querySelectorAll('[data-gd-cancel]').forEach(btn => btn.addEventListener('click', () => finish(isPrompt ? null : false)));
+    const okBtn = wrap.querySelector('[data-gd-ok]');
+    if (okBtn) okBtn.addEventListener('click', () => {
+      const inp = wrap.querySelector('#gd-prompt-input');
+      finish(isPrompt ? (inp ? inp.value : '') : true);
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(wrap);
+    const inp = wrap.querySelector('#gd-prompt-input');
+    if (inp) { inp.focus(); inp.select(); }
+    else if (okBtn) okBtn.focus();
+  });
+}
+
+function showGildedConfirm(opts) {
+  if (typeof opts === 'string') opts = { message: opts };
+  return showGildedDialog({ ...opts, mode: 'confirm' });
+}
+
+function showGildedPrompt(opts) {
+  if (typeof opts === 'string') opts = { message: opts };
+  return showGildedDialog({ ...opts, mode: 'prompt' });
+}
+
 function closeModal() {
   if (typeof cleanupFeatureLoops === 'function') cleanupFeatureLoops();
   if (typeof gatherCancelActive === 'function') gatherCancelActive(true);
@@ -10749,6 +10953,9 @@ function getPlayerRadarAxes() {
 }
 
 function renderCharHubModal(el) {
+  return preserveModalScroll(el, () => _renderCharHubModalCore(el));
+}
+function _renderCharHubModalCore(el) {
   const availTp = getAvailableTalentPoints();
   const tabs = [
     { id:'overview', label:'✦ Tổng Quan & Chỉ Số' },
@@ -12135,6 +12342,9 @@ function unequipSlot(slotId) {
 }
 
 function renderInvModal(el) {
+  return preserveModalScroll(el, () => _renderInvModalCore(el));
+}
+function _renderInvModalCore(el) {
   const cats = ['Khoáng sản','Gỗ & Đá','Chiến lợi phẩm','Thảo dược','Thực phẩm','Câu cá'];
   el.innerHTML = `
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -15103,8 +15313,9 @@ function tavernAct(act) {
     addSilver(pay);
     gainSkillExp('singing', 16, 0.9, 'sing');
     addLog(`Bạn biểu diễn Ca hát tại Quán nước (-15 STA, -12 Khát), nhận ${pay} Bạc tiền bo (${G.world.dailySing}/2 lượt hôm nay)!`, 'loot');
-    closeModal();
+    toast(`🎵 Ca hát nhận +${pay} Bạc!`, 'green');
     spendAP(1);
+    if (activeModal === 'building') renderBuildingModal(document.getElementById('modal-body'), 'tavern');
     return;
   } else if (act === 'intel') {
     if (!spendSilver(15)) return toast('Không đủ 15 Bạc!', 'red');
@@ -15113,8 +15324,9 @@ function tavernAct(act) {
     // Giá gốc 12-18 Bạc -> bán lại theo tỷ giá (38%-75%) chỉ thu 5-13 Bạc, chặn triệt để bug in tiền vô hạn!
     G.intel.push({ id: uid(), text: pick(topics), val: rand(12, 18) });
     addLog('Bạn bỏ 15 Bạc nghe lén được 1 mẩu Tình báo mật và biết lối vào Chợ Đen Ban đêm!', 'intel');
-    closeModal();
+    toast('🕵 Đã thu được 1 mẩu Tình báo mật!', 'green');
     spendAP(1);
+    if (activeModal === 'building') renderBuildingModal(document.getElementById('modal-body'), 'tavern');
     return;
   }
   renderAll();
@@ -15142,8 +15354,9 @@ function workKitchen() {
   addSilver(pay);
   gainSkillExp('cooking', 14, 0.7, 'kitchen');
   addLog(`Bạn phụ bếp tại Quán ăn (-15 STA, -10 No), kiếm được ${pay} Bạc (${G.world.dailyWork}/2 lượt hôm nay).`, 'loot');
-  closeModal();
+  toast(`🍳 Phụ bếp nhận +${pay} Bạc!`, 'green');
   spendAP(1);
+  if (activeModal === 'building') renderBuildingModal(document.getElementById('modal-body'), 'inn');
 }
 
 function buyMat(id, cost) {
@@ -15614,7 +15827,9 @@ function doSmithCraft() {
   ensureDailyState(); G.daily.crafts = (G.daily.crafts || 0) + 1;
   gainSkillExp('smithing', 22, 1.1);
   addLog(`★ Rèn thành công [${item.name}] (${item.dmg?`ST:${item.dmg}`:`Giáp:${item.armor}`}, Độ bền:${item.dur}${socketGem?`, Khảm ${GEM_EFFECTS[socketGem].name}`:''})!`, 'loot');
-  closeModal(); spendAP(1);
+  toast(`⚒ Rèn thành công [${item.name}]!`, 'green');
+  spendAP(1);
+  if (activeModal === 'craft') renderCraftModal(document.getElementById('modal-body'), 'smith');
 }
 
 function doCook(type) {
@@ -15690,8 +15905,8 @@ function composeRumorSong(mode) {
   }
   if (G.questFlags) G.questFlags.usedRumorSong = true;
   gainSkillExp('singing', 20, 1.1, 'rumor_song');
-  closeModal();
   spendAP(1);
+  if (activeModal === 'building') renderBuildingModal(document.getElementById('modal-body'), 'tavern');
 }
 
 // ---------- 18C. KHO SỰ KIỆN NGẪU NHIÊN THẾ GIỚI MỞ (PHẢN ỨNG THEO CHỦNG TỘC & KỸ NĂNG) ----------
@@ -16895,13 +17110,8 @@ function devGrantCurrencies() {
     econEnsureState();
     G.economy.emeraldLots.push({ lifeId: Math.max(0, (G.economy.lifeId || 1) - 1), amount: 500, createdAt: new Date().toISOString() });
   }
-  if (typeof getAccountMeta === 'function' && typeof saveAccountMeta === 'function') {
-    const am = getAccountMeta();
-    am.soulShards = (am.soulShards || 0) + 500;
-    saveAccountMeta(am);
-  }
   saveToStorage(); renderAll();
-  toast('🛠 [DEV] Đã bơm +100.000 Bạc, +500 Ruby, +500 Ngọc Lục Bảo, +500 Kim Cương & +50 Vé!', 'green');
+  toast('🛠 [DEV] Đã bơm +100.000 Bạc, +500 Ruby, +500 Ngọc Lục Bảo & +50 Vé! (Kim Cương chỉ do Admin cấp)', 'green');
   openDevSandboxModal();
 }
 
@@ -17380,7 +17590,23 @@ function togglePassVis(id, btn) {
 }
 
 function applyIncomingAdminPatch(patch, ackOnServer = false) {
-  if (!patch || !G || !G.player) return;
+  if (!patch) return;
+  let diamondUpdated = false;
+  if (patch.setDiamonds !== undefined && patch.setDiamonds !== null && typeof getAccountMeta === 'function' && typeof applyCloudAccountMeta === 'function') {
+    const am = getAccountMeta();
+    am.soulShards = Math.max(0, Math.min(999999, Math.round(Number(patch.setDiamonds) || 0)));
+    applyCloudAccountMeta(am);
+    diamondUpdated = true;
+    if (patch.message) toast(patch.message, 'green');
+    if (G) {
+      if (patch.message) addLog(patch.message, 'loot');
+      renderAll();
+    }
+    if (activeModal === 'shops') renderEconomyShopsModal(document.getElementById('modal-body'));
+    else if (activeModal === 'treasury') renderTreasuryModal(document.getElementById('modal-body'));
+    else if (activeModal === 'account') renderAccountManagerModal(document.getElementById('modal-body'));
+  }
+  if (!G || !G.player) return;
   let changed = false;
   if (patch.skills && typeof patch.skills === 'object') {
     G.player.skills = patch.skills;
@@ -17666,7 +17892,14 @@ async function cloudSaveNow(force = false) {
     if (e && (e.status === 409 || e.code === 'VERSION_CONFLICT')) {
       onlineState.syncStatus = 'conflict';
       onlineState.lastSyncError = e.message;
-      if (confirm(`${e.message}\n\nNhấn OK để GHI ĐÈ bản hiện tại lên Cloud, hoặc Cancel để tải bản mới nhất từ Cloud.`)) {
+      const overwriteCloud = await showGildedConfirm({
+        title: '☁ Xung Đột Phiên Bản Cloud',
+        message: `${e.message}\n\nChọn "Ghi Đè Cloud" để lưu bản hiện tại lên Cloud, hoặc "Tải Từ Cloud" để lấy bản mới nhất về máy.`,
+        confirmText: 'Ghi Đè Cloud',
+        cancelText: 'Tải Từ Cloud',
+        danger: true
+      });
+      if (overwriteCloud) {
         return cloudSaveNow(true);
       } else {
         return cloudLoadNow();
@@ -18074,7 +18307,7 @@ async function sendWorldChat() {
       method: 'POST',
       body: JSON.stringify({
         message: msg,
-        charName: G ? G.player.name : (onlineState.charName || 'Lữ Khách'),
+        charName: (typeof getAccountMeta === 'function' ? getAccountMeta().permanentTitle : '') || (G ? G.player.name : '') || onlineState.charName || 'Lữ Khách',
         race: G ? G.player.race : 'human',
         loc: G ? G.player.loc : 'frontier'
       })
@@ -18222,7 +18455,14 @@ async function adminToggleSkin(id) {
 }
 
 async function adminDeleteSkin(id, name) {
-  if (!confirm(`Xóa vĩnh viễn Skin [${name}] khỏi máy chủ & Cloud?`)) return;
+  const ok = await showGildedConfirm({
+    title: '🗑 Xóa Vĩnh Viễn Skin',
+    message: `Xóa vĩnh viễn Skin [${name}] khỏi máy chủ & Cloud?`,
+    confirmText: 'Xóa Skin',
+    cancelText: 'Hủy',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await apiFetch('/api/admin/skins/delete', { method: 'POST', body: JSON.stringify({ id }) });
     toast(`🗑 Đã xóa Skin [${name}] khỏi máy chủ!`, 'amber');
@@ -18234,7 +18474,13 @@ async function adminDeleteSkin(id, name) {
 async function adminBuffLevel(userId, uname, presetLv = null) {
   let lv = presetLv;
   if (!lv) {
-    const inp = prompt(`Nhập số Level muốn buff thêm cho [${uname}] (1 - 500):`, '20');
+    const inp = await showGildedPrompt({
+      title: '⬆ Admin Buff Level',
+      message: `Nhập số Level muốn buff thêm cho [${uname}] (1 - 500):`,
+      defaultValue: '20',
+      inputType: 'number',
+      confirmText: 'Buff Level'
+    });
     if (inp === null) return;
     lv = parseInt(inp, 10);
   }
@@ -18254,7 +18500,13 @@ async function adminBuffLevel(userId, uname, presetLv = null) {
 
 async function adminSetChapter(userId, uname, curCh = 1) {
   const defaultNext = Math.min(25, (parseInt(curCh, 10) || 1) + 1);
-  const inp = prompt(`Nhập Chương muốn đặt cho [${uname}] (1 - 25, hiện tại: Ch.${curCh || 1}):`, String(defaultNext));
+  const inp = await showGildedPrompt({
+    title: '📖 Đặt Chương Người Chơi',
+    message: `Nhập Chương muốn đặt cho [${uname}] (1 - 25, hiện tại: Ch.${curCh || 1}):`,
+    defaultValue: String(defaultNext),
+    inputType: 'number',
+    confirmText: 'Cập Nhật Chương'
+  });
   if (inp === null) return;
   const ch = parseInt(inp, 10);
   if (!Number.isFinite(ch) || ch < 1 || ch > 25) return toast('Số Chương phải nằm trong khoảng 1–25!', 'red');
@@ -18269,6 +18521,33 @@ async function adminSetChapter(userId, uname, curCh = 1) {
       renderAll();
     }
     toast(`📖 Đã đổi chương của ${r.targetUsername}: Ch.${r.oldChapter} → Ch.${r.newChapter}!`, 'green');
+    loadOnlineTabData('admin');
+  } catch (e) { toast(e.message, 'red'); }
+}
+
+async function adminGrantDiamonds(userId, uname, curDiamonds = 0) {
+  const inp = await showGildedPrompt({
+    title: '💎 Admin Cấp Kim Cương',
+    message: `Nhập số Kim Cương muốn cấp cho [${uname}] (hiện có: ${Number(curDiamonds || 0).toLocaleString()} 💎).\nNhập số dương để cộng (vd: 100), hoặc số âm để trừ (vd: -50):`,
+    defaultValue: '100',
+    inputType: 'number',
+    confirmText: 'Cấp Kim Cương'
+  });
+  if (inp === null) return;
+  const amount = parseInt(inp, 10);
+  if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 999999) {
+    return toast('Số Kim Cương phải là số nguyên khác 0 (tối đa ±999.999)!', 'red');
+  }
+  try {
+    const r = await apiFetch('/api/admin/grant-diamonds', { method: 'POST', body: JSON.stringify({ userId, amount }) });
+    if (r.isSelf && typeof getAccountMeta === 'function' && typeof applyCloudAccountMeta === 'function') {
+      const am = getAccountMeta();
+      am.soulShards = r.newDiamonds;
+      applyCloudAccountMeta(am);
+      if (G) renderAll();
+    }
+    const signTxt = r.amount > 0 ? `+${r.amount.toLocaleString()}` : r.amount.toLocaleString();
+    toast(`💎 Đã ${r.amount > 0 ? 'cấp' : 'điều chỉnh'} ${signTxt} Kim Cương cho [${r.targetUsername}] (${r.oldDiamonds.toLocaleString()} → ${r.newDiamonds.toLocaleString()} 💎)!`, 'green');
     loadOnlineTabData('admin');
   } catch (e) { toast(e.message, 'red'); }
 }
@@ -18317,7 +18596,13 @@ async function redeemGiftcodeSubmit() {
 }
 
 async function adminResetPassPrompt(userId, uname) {
-  const np = prompt(`Nhập mật khẩu mới cho tài khoản [${uname}] (tối thiểu 6 ký tự):`);
+  const np = await showGildedPrompt({
+    title: '🔑 Đặt Lại Mật Khẩu',
+    message: `Nhập mật khẩu mới cho tài khoản [${uname}] (tối thiểu 6 ký tự):`,
+    inputType: 'password',
+    placeholder: 'Nhập mật khẩu mới...',
+    confirmText: 'Đổi Mật Khẩu'
+  });
   if (!np) return;
   if (np.length < 6) return toast('Mật khẩu mới cần ít nhất 6 ký tự!', 'red');
   try {
@@ -18335,7 +18620,14 @@ async function adminToggleRole(userId, role) {
 }
 
 async function adminDeleteUserSave(userId, uname) {
-  if (!confirm(`Xác nhận xóa dữ liệu Cloud Save của [${uname}]?`)) return;
+  const ok = await showGildedConfirm({
+    title: '🗑 Xóa Cloud Save',
+    message: `Xác nhận xóa toàn bộ dữ liệu Cloud Save của [${uname}]?`,
+    confirmText: 'Xóa Cloud Save',
+    cancelText: 'Hủy',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await apiFetch('/api/admin/delete-save', { method: 'POST', body: JSON.stringify({ userId }) });
     toast(`🗑 Đã xóa Cloud Save của [${uname}].`, 'amber');
@@ -18859,11 +19151,13 @@ function renderOnlineModal(el, skipFetch = false) {
                     <span class="font-mono text-[10px] text-slate-500">#${u.id}</span>
                     <strong class="text-amber-100">${esc(u.username)}</strong>
                     <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold ${u.role==='admin'?'bg-amber-600/30 border border-amber-400 text-amber-200':(u.role==='development'?'bg-cyan-600/30 border border-cyan-400 text-cyan-200':'bg-slate-800 text-slate-400')}">${u.role==='admin'?'👑 ADMIN':(u.role==='development'?'🛠 DEVELOPMENT':'USER')}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-950/70 border border-sky-500/50 text-sky-300">💎 ${(u.diamonds||0).toLocaleString()} KC</span>
                     ${u.char_name ? `<span class="text-sky-300 font-mono text-[11px]">· ${esc(u.char_name)} (Lv.${u.total_lv||15} · Ch.${u.story_ch||1} · ${u.silver||0}B)</span>` : '<span class="text-slate-500 text-[10.5px]">· Chưa có Cloud Save</span>'}
                   </div>
                   <div class="text-[10px] font-mono text-slate-400 mt-0.5">Tạo: ${esc((u.created_at||'').slice(0,16))} ${u.save_updated_at ? `· Lưu Cloud: ${esc(u.save_updated_at.slice(0,16))}` : ''}</div>
                 </div>
                 <div class="flex flex-wrap gap-1 shrink-0">
+                  <button onclick="adminGrantDiamonds(${u.id},'${esc(u.username)}',${u.diamonds||0})" class="px-2 py-1 rounded bg-sky-950/85 border border-sky-400/70 text-sky-200 text-[10.5px] font-bold">💎 Cấp KC</button>
                   ${u.char_name ? `<button onclick="adminBuffLevel(${u.id},'${esc(u.username)}')" class="px-2 py-1 rounded bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 text-[10.5px] font-bold">⬆ Buff Lv</button>` : ''}
                   ${u.char_name ? `<button onclick="adminSetChapter(${u.id},'${esc(u.username)}',${u.story_ch||1})" class="px-2 py-1 rounded bg-indigo-950/80 border border-indigo-500/60 text-indigo-300 text-[10.5px] font-bold">📖 Tăng Chương</button>` : ''}
                   <button onclick="adminResetPassPrompt(${u.id},'${esc(u.username)}')" class="px-2 py-1 rounded btn-act text-[10.5px] text-sky-300">🔑 Đặt lại MK</button>
@@ -18887,13 +19181,13 @@ function renderOnlineModal(el, skipFetch = false) {
         <div class="panel rounded-lg p-3 h-[300px] overflow-y-auto space-y-1.5 bg-[#0a0d14]" id="onl-chat-box">
           ${onlineState.chat.length === 0 ? '<div class="text-slate-500 text-center py-8">Chưa có tin nhắn nào. Hãy gửi lời chào đầu tiên tới Hoang Nguyên!</div>' : onlineState.chat.map(c => {
             const isMine = onlineState.loggedIn && onlineState.userId && Number(c.user_id) === Number(onlineState.userId);
-            const accTag = c.user_id ? `Account #${c.user_id}${c.account_name ? ' · ' + c.account_name : ''}` : (c.account_name || 'Hệ Thống');
+            const isSys = !c.user_id;
+            const nick = isSys ? 'Hệ Thống' : (c.sender_name || 'Lữ Khách');
             const timeStr = c.created_at ? new Date(c.created_at).toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' }) : '';
             return `
             <div class="text-xs leading-relaxed ${isMine ? 'bg-amber-950/20 px-1.5 py-0.5 rounded border-l-2 border-amber-400/70' : ''}">
               <span class="font-mono text-[10px] text-slate-500">${esc(timeStr)}</span>
-              <span class="font-mono text-[10.5px] font-bold ${isMine ? 'text-cyan-300' : 'text-sky-300'}">[${esc(accTag)}]</span>
-              ${c.sender_name ? `<span class="font-bold text-amber-300">[${esc(c.sender_name)}]</span>` : ''}
+              <span class="font-bold ${isSys ? 'text-rose-400' : (isMine ? 'text-amber-300' : 'text-sky-300')}">[${esc(nick)}]</span>
               <span class="text-slate-200">${esc(c.message)}</span>
             </div>`;
           }).join('')}
@@ -19168,6 +19462,8 @@ const casinoRuntime = {
 function cleanupFeatureLoops() {
   if (typeof stopMinigameLoops === 'function') stopMinigameLoops();
   if (typeof PixelMapRenderer !== 'undefined' && PixelMapRenderer.stop) PixelMapRenderer.stop();
+  if (typeof haremNpcRoamTimer !== 'undefined' && haremNpcRoamTimer) { clearInterval(haremNpcRoamTimer); haremNpcRoamTimer = null; }
+  if (typeof haremRoomState !== 'undefined' && haremRoomState?.walkTimer) { clearInterval(haremRoomState.walkTimer); haremRoomState.walkTimer = null; }
   if (fishingRuntime.rafId) { cancelAnimationFrame(fishingRuntime.rafId); fishingRuntime.rafId = null; }
   fishingRuntime.timers.forEach(id => clearTimeout(id));
   fishingRuntime.timers = [];
@@ -27654,6 +27950,9 @@ window.addEventListener('keydown', (e) => {
 });
 
 function renderHaremModal(el) {
+  return preserveModalScroll(el, () => _renderHaremModalCore(el));
+}
+function _renderHaremModalCore(el) {
   try {
     haremStopWalk();
     const h = haremEnsure();
@@ -28837,6 +29136,9 @@ function hvExecuteAscend(baseUid) {
 }
 
 function renderHeroVaultModal(el) {
+  return preserveModalScroll(el, () => _renderHeroVaultModalCore(el));
+}
+function _renderHeroVaultModalCore(el) {
   if (!el || !G) return;
   migrateV2System(G);
   const sqSet = hvGetSquadSet();
@@ -30152,7 +30454,7 @@ const ECONOMY_CONFIG = {
     silver:  { id:'silver',  name:'Bạc',          short:'Bạc',  color:'#cbd5e1', bg:'#1e293b', border:'#94a3b8', desc:'Tiền tệ thông dụng cho vật phẩm cơ bản, thức ăn & trang bị thường.' },
     ruby:    { id:'ruby',    name:'Ruby',         short:'Ruby', color:'#fb7185', bg:'#3b0a1a', border:'#f43f5e', desc:'Tiền tệ cao cấp (400 Bạc = 1 Ruby) dùng mua vé Gacha & đồ hiếm.' },
     emerald: { id:'emerald', name:'Ngọc Lục Bảo', short:'NLB',  color:'#34d399', bg:'#052e20', border:'#10b981', desc:'Tiền tệ luân hồi (300 Bạc → 75 NLB; rút 1:1 thành Bạc ở kiếp sau).' },
-    diamond: { id:'diamond', name:'Kim Cương',    short:'KC',   color:'#38bdf8', bg:'#082f49', border:'#38bdf8', desc:'Tiền tệ cao cấp nhất — không đổi từ tiền khác; chỉ mua thẩm mỹ & Skin.' }
+    diamond: { id:'diamond', name:'Kim Cương',    short:'KC',   color:'#38bdf8', bg:'#082f49', border:'#38bdf8', desc:'Tiền tệ đặc biệt — khởi đầu 0 💎, chỉ do Admin cấp trực tiếp, không thể tự cày hay quy đổi.' }
   }
 };
 
@@ -30451,7 +30753,7 @@ const ECONOMY_SHOPS = {
       { id:'mys_enh',     name:'Đá cường hóa',            price:10, icon:'stone',  wt:0.3, kind:'enhance_wep', desc:'Cường hóa +1 cho vũ khí đang cầm (tăng +3 Công, tối đa +10).' },
       { id:'mys_hp_hi',   name:'Thuốc hồi phục cao cấp',  price:8,  icon:'hp_pot', wt:0.4, kind:'cons', cid:'hp_potion_hi', desc:'Hồi +110 HP & +45 STA tức thì.' },
       { id:'mys_tmap',    name:'Bản đồ kho báu',          price:12, icon:'map',    wt:0.2, kind:'treasure_map', limitDay:2, desc:'Dẫn tới kho báu ẩn: nhận 180–320 Bạc + 2 nguyên liệu ngẫu nhiên (Tối đa 2/ngày).' },
-      { id:'mys_rename',  name:'Vé đổi tên nhân vật',     price:10, icon:'charm',  wt:0,   kind:'rename', desc:'Đổi tên nhân vật ngay lập tức.' },
+      { id:'mys_expseed', name:'Túi Hạt EXP Cổ Ngữ (x250)', price:10, icon:'stone',  wt:0,   kind:'exp_seed_pack', qty:250, desc:'Nhận ngay +250 💠 Hạt EXP để nâng cấp Tướng & Kỹ Năng.' },
       { id:'mys_gearbox', name:'Rương trang bị ngẫu nhiên',price:25,icon:'chest',  wt:1.0, kind:'gear_chest', desc:'Mở 1 trang bị ngẫu nhiên. Tỷ lệ công khai: 55% Thường · 35% Tốt · 10% Hiếm (không có bảo hiểm ẩn).' }
     ]
   },
@@ -30617,14 +30919,16 @@ function renderEconConfirmBanner() {
   if (!econPendingConfirm) return '';
   const c = econPendingConfirm;
   return `
-    <div class="p-3.5 border-2 border-amber-400 bg-[#141022] shadow-2xl space-y-2 mb-3">
-      <div class="font-display font-bold text-sm text-amber-200">⚠ XÁC NHẬN GIAO DỊCH — ${esc(c.title)}</div>
-      <div class="space-y-1 text-xs text-slate-200 font-mono">
-        ${(c.lines || []).map(ln => `<div>• ${ln}</div>`).join('')}
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="econCancelConfirm()" class="px-4 py-1.5 btn-act text-xs font-bold text-slate-300">Hủy</button>
-        <button onclick="econRunConfirmed()" class="px-4 py-1.5 btn-primary text-xs font-extrabold">${esc(c.confirmLabel || 'Xác Nhận Giao Dịch')}</button>
+    <div class="fixed inset-0 z-[55] flex items-center justify-center bg-black/75 p-4" onclick="if(event.target===this) econCancelConfirm()">
+      <div class="gold-frame max-w-md w-full p-4 bg-[#121626] shadow-2xl space-y-3">
+        <div class="font-display font-bold text-sm text-amber-200">⚠ XÁC NHẬN GIAO DỊCH — ${esc(c.title)}</div>
+        <div class="space-y-1 text-xs text-slate-200 font-mono max-h-[45vh] overflow-y-auto pr-1">
+          ${(c.lines || []).map(ln => `<div>• ${ln}</div>`).join('')}
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <button onclick="econCancelConfirm()" class="px-4 py-1.5 btn-act text-xs font-bold text-slate-300">Hủy</button>
+          <button onclick="econRunConfirmed()" class="px-4 py-1.5 btn-primary text-xs font-extrabold">${esc(c.confirmLabel || 'Xác Nhận Giao Dịch')}</button>
+        </div>
       </div>
     </div>`;
 }
@@ -31076,9 +31380,10 @@ function econExecuteBuy(shopId, itemId, silentBatch = false) {
     G.player.silver += bonusSil;
     if (typeof addMaterial === 'function') addMaterial('iron_ore', 2, 'tot');
     msg = `Giải mã Bản Đồ Kho Báu: tìm thấy +${bonusSil} Bạc & 2 Quặng sắt (Tốt)!`;
-  } else if (item.kind === 'rename') {
-    G.player.name = newNameVal;
-    msg = `Đã đổi tên nhân vật thành [${newNameVal}]!`;
+  } else if (item.kind === 'exp_seed_pack') {
+    const addSeeds = Number(item.qty || 250);
+    G.player.expSeeds = (G.player.expSeeds || 0) + addSeeds;
+    msg = `Nhận +${addSeeds} 💠 Hạt EXP (Tổng: ${G.player.expSeeds.toLocaleString()} Hạt EXP)!`;
   } else if (item.kind === 'gear_chest') {
     const r = Math.random() * 100;
     const rar = r < 10 ? 'hiem' : r < 45 ? 'tot' : 'thuong';
@@ -31493,7 +31798,8 @@ function renderEconomyShopsModal(el, shopOverride = null) {
       </div>`;
   }
 
-  el.innerHTML = `
+  preserveModalScroll(el, () => {
+    el.innerHTML = `
     <div class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-1.5">${shopTabs}</div>
@@ -31528,6 +31834,7 @@ function renderEconomyShopsModal(el, shopOverride = null) {
       ${renderEconConfirmBanner()}
       ${mainBody}
     </div>`;
+  });
 }
 
 // ==================== 30. ĐÀI TRIỆU HỒI — GACHA VẾT NỨT 4 PHA SIÊU BÙNG NỔ ====================
@@ -33028,6 +33335,31 @@ function gatherCancelActive(silent = false) {
   gatherActiveRun = null;
 }
 
+function gatherResolveOverflow(mode, idx) {
+  if (!gatherPendingOverflow || !Array.isArray(gatherPendingOverflow.items)) return;
+  const it = gatherPendingOverflow.items[idx];
+  if (!it) return;
+  if (mode === 'drop_cheapest') {
+    const droppable = (G.inv || []).filter(x => !x.isQuest && !x.locked);
+    if (droppable.length > 0) {
+      droppable.sort((a, b) => (Number(a.buyPrice || a.val || 10) - Number(b.buyPrice || b.val || 10)));
+      const victim = droppable[0];
+      G.inv = G.inv.filter(x => x.uid !== victim.uid);
+      toast(`🗑 Đã bỏ [${victim.name}] để lấy [${it.name}]!`, 'amber');
+    }
+    const qty = it.rolledQty || 1;
+    if (it.matId && typeof addMaterial === 'function') addMaterial(it.matId, qty, 'tho');
+    else G.inv.push({ uid: 'i_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: it.name, cid: it.cid || it.id, wt: it.wt || 0.4, qty, desc: it.desc || '' });
+  } else {
+    toast(`Đã bỏ lại [${it.name}].`, 'amber');
+  }
+  gatherPendingOverflow.items.splice(idx, 1);
+  if (gatherPendingOverflow.items.length === 0) gatherPendingOverflow = null;
+  saveToStorage();
+  renderAll();
+  if (activeModal === 'gather') renderGatherModal(document.getElementById('modal-body'));
+}
+
 function renderGatherModal(el) {
   if (!el || !GATHER_ENABLED) return;
   try {
@@ -33133,10 +33465,10 @@ const PixelBgEngine = {
     if (typeof document === 'undefined' || this.timer) return;
     this.draw();
     this.timer = setInterval(() => {
-      if (document.hidden || (typeof reducedFx !== 'undefined' && reducedFx)) return;
+      if (document.hidden || activeModal || combatState || (typeof reducedFx !== 'undefined' && reducedFx)) return;
       this.tick++;
       this.draw();
-    }, 85); // ~12 FPS cực mượt & siêu nhẹ CPU
+    }, 260); // ~4 FPS siêu nhẹ GPU, tự tạm dừng khi mở modal hoặc đang giao chiến
   },
 
   stop() {

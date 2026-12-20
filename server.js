@@ -3,6 +3,7 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { Server } = require('socket.io');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -1080,9 +1081,34 @@ app.use((req, res, next) => {
   next();
 });
 
+const _gzipCache = new Map();
+function sendGzippedFile(req, res, filePath, contentType, cacheControl) {
+  if (!fs.existsSync(filePath)) return res.status(404).end();
+  if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+  res.type(contentType);
+  const acceptsGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
+  if (!acceptsGzip) return res.sendFile(filePath);
+  try {
+    const stat = fs.statSync(filePath);
+    const cached = _gzipCache.get(filePath);
+    if (cached && cached.mtimeMs === stat.mtimeMs) {
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      return res.send(cached.buf);
+    }
+    const gz = zlib.gzipSync(fs.readFileSync(filePath), { level: 6 });
+    _gzipCache.set(filePath, { mtimeMs: stat.mtimeMs, buf: gz });
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    return res.send(gz);
+  } catch (_) {
+    return res.sendFile(filePath);
+  }
+}
+
 // Chỉ phục vụ đúng các file giao diện công khai (KHÔNG lộ server.js hay data/*.db!)
 app.get(['/', '/index.html'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'hoang_nguyen_liet_gioi.html'));
+  return sendGzippedFile(req, res, path.join(__dirname, 'hoang_nguyen_liet_gioi.html'), 'text/html; charset=utf-8', 'no-cache');
 });
 const sendCachedImg = (res, filePath) => {
   if (!fs.existsSync(filePath)) return res.status(404).end();
@@ -1114,11 +1140,7 @@ app.get('/health', (req, res) => {
 });
 
 app.get('/sprites_bundle.js', (req, res) => {
-  const fp = path.join(__dirname, 'sprites_bundle.js');
-  if (!fs.existsSync(fp)) return res.status(404).end();
-  res.setHeader('Cache-Control', 'public, max-age=604800');
-  res.type('application/javascript; charset=utf-8');
-  return res.sendFile(fp);
+  return sendGzippedFile(req, res, path.join(__dirname, 'sprites_bundle.js'), 'application/javascript; charset=utf-8', 'public, max-age=604800, immutable');
 });
 // Tự động tìm ảnh trong assets/sprites/, sprites/ hoặc thư mục gốc (phòng trường hợp kéo-thả sai thư mục trên GitHub)
 app.get('/assets/sprites/:file', (req, res, next) => {
@@ -1369,6 +1391,10 @@ app.post('/api/account/meta', authRequired, (req, res) => {
   if (existingMeta.permanentTitle) {
     clean.permanentTitle = existingMeta.permanentTitle;
   }
+  // Khóa Kim Cương (soulShards): người chơi KHÔNG thể tự tăng Kim Cương — chỉ Admin được cấp qua /api/admin/grant-diamonds
+  if (clean.soulShards > existingMeta.soulShards) {
+    clean.soulShards = existingMeta.soulShards;
+  }
   clean.updatedAt = new Date().toISOString();
   db.prepare('UPDATE users SET account_meta = ? WHERE id = ?').run(JSON.stringify(clean), req.user.id);
   cloudSyncUserById(req.user.id);
@@ -1411,13 +1437,17 @@ app.get('/api/admin/overview', authRequired, adminRequired, (req, res) => {
   try { dbSizeBytes = fs.statSync(dbPath).size; } catch (_) {}
 
   const users = db.prepare(`
-    SELECT u.id, u.username, u.role, u.pending_silver, u.created_at,
+    SELECT u.id, u.username, u.role, u.pending_silver, u.created_at, u.account_meta,
            s.char_name, s.race, s.day, s.total_lv, s.story_ch, s.silver, s.loc, s.updated_at AS save_updated_at
     FROM users u
     LEFT JOIN saves s ON s.user_id = u.id
     ORDER BY u.id ASC
     LIMIT 200
-  `).all();
+  `).all().map(u => {
+    const meta = parseAccountMeta(u.account_meta);
+    const { account_meta, ...rest } = u;
+    return { ...rest, diamonds: meta.soulShards || 0, permanent_title: meta.permanentTitle || '' };
+  });
 
   const stats = {
     dbPath,
@@ -1651,6 +1681,40 @@ app.post('/api/admin/set-chapter', authRequired, adminRequired, (req, res) => {
   });
 });
 
+app.post('/api/admin/grant-diamonds', authRequired, adminRequired, (req, res) => {
+  const userId = parseInt(req.body.userId, 10);
+  const amount = parseInt(req.body.amount, 10);
+  if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 999999) {
+    return res.status(400).json({ error: 'Số lượng Kim Cương phải là số nguyên khác 0 (tối đa ±999.999)!' });
+  }
+  const u = db.prepare('SELECT id, username, account_meta FROM users WHERE id = ?').get(userId);
+  if (!u) return res.status(404).json({ error: 'Không tìm thấy tài khoản!' });
+  const meta = parseAccountMeta(u.account_meta);
+  const oldDiamonds = meta.soulShards || 0;
+  const newDiamonds = Math.max(0, Math.min(999999, oldDiamonds + amount));
+  meta.soulShards = newDiamonds;
+  meta.updatedAt = new Date().toISOString();
+  db.prepare('UPDATE users SET account_meta = ? WHERE id = ?').run(JSON.stringify(meta), userId);
+  logAdminAudit(req, 'grant_diamonds', userId, `${amount > 0 ? '+' : ''}${amount} KC (${oldDiamonds} -> ${newDiamonds})`);
+  cloudSyncUserById(userId);
+  if (userId !== req.user.id) {
+    const signTxt = amount > 0 ? `+${amount.toLocaleString()}` : `${amount.toLocaleString()}`;
+    io.emit('admin:player_patch', {
+      userId,
+      setDiamonds: newDiamonds,
+      message: `💎 Admin đã ${amount > 0 ? 'cấp' : 'điều chỉnh'} ${signTxt} Kim Cương cho bạn (Hiện có: ${newDiamonds.toLocaleString()} 💎)!`
+    });
+  }
+  res.json({
+    ok: true,
+    targetUsername: u.username,
+    isSelf: userId === req.user.id,
+    amount,
+    oldDiamonds,
+    newDiamonds
+  });
+});
+
 app.post('/api/auth/ack-admin-patch', authRequired, (req, res) => {
   db.prepare(`UPDATE users SET pending_admin_patch = '' WHERE id = ?`).run(req.user.id);
   res.json({ ok: true });
@@ -1669,8 +1733,10 @@ app.post('/api/chat', authRequired, (req, res) => {
   // Định danh người gửi TUYỆT ĐỐI theo user_id & username từ phiên xác thực (không tin payload client!)
   const authUserId = Number(req.user.id);
   const authAccountName = String(req.user.username || `Account#${authUserId}`);
+  const uMetaRow = db.prepare('SELECT account_meta FROM users WHERE id = ?').get(authUserId);
+  const permTitle = parseAccountMeta(uMetaRow?.account_meta).permanentTitle;
   const save = db.prepare('SELECT char_name, race, loc FROM saves WHERE user_id = ?').get(authUserId);
-  const charSnap = String(req.body?.charName || save?.char_name || '').trim().slice(0, 32);
+  const charSnap = String(permTitle || save?.char_name || req.body?.charName || 'Lữ Khách').trim().slice(0, 32);
   const race = String(req.body?.race || save?.race || 'human');
   const loc = String(req.body?.loc || save?.loc || 'frontier');
   const createdAt = new Date().toISOString();
@@ -2587,7 +2653,10 @@ io.on('connection', (socket) => {
     if (!user) return;
     const authUserId = Number(user.id);
     const authAccountName = String(user.username || `Account#${authUserId}`);
-    const charSnap = String(payload?.charName || '').trim().slice(0, 32);
+    const uMetaRow = db.prepare('SELECT account_meta FROM users WHERE id = ?').get(authUserId);
+    const permTitle = parseAccountMeta(uMetaRow?.account_meta).permanentTitle;
+    const save = db.prepare('SELECT char_name FROM saves WHERE user_id = ?').get(authUserId);
+    const charSnap = String(permTitle || save?.char_name || payload?.charName || 'Lữ Khách').trim().slice(0, 32);
     const race = String(payload?.race || 'human');
     const loc = String(payload?.loc || 'frontier');
     const createdAt = new Date().toISOString();
